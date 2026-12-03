@@ -26,6 +26,24 @@
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--rec); margin-right:5px; animation:b 1s infinite; }
   @keyframes b { 50% { opacity:.2; } }
   small { color:var(--dim); }
+  @supports (height:100dvh) { html, body { height:100dvh; } }
+
+  /* Phones: larger tap targets, no iOS zoom-on-focus, controls that fit the width */
+  @media (max-width:640px) {
+    #stage { min-height:40vh; }
+    #bar { padding:10px 12px calc(10px + env(safe-area-inset-bottom)); gap:10px; }
+    .grp { width:100%; gap:8px; }
+    button, select, label.btn { min-height:44px; padding:10px 12px; font-size:16px; }
+    .grp > button { flex:1 1 auto; }
+    .grp > button[data-mode] { flex:1 1 0; padding-left:4px; padding-right:4px; white-space:nowrap; font-size:15px; }
+    .grp > small:first-child { display:none; } /* "View:" label — the buttons speak for themselves */
+    #dev { flex:1 1 100%; min-width:0; }
+    #seek { flex:1 1 auto; width:auto; max-width:none; min-width:0; height:32px; }
+    #vol { height:32px; }
+    input[type=checkbox] { width:22px; height:22px; }
+    label[title] { display:inline-flex; align-items:center; gap:6px; min-height:44px; }
+    #status { width:100%; margin-left:0; text-align:left; }
+  }
 </style>
 </head>
 <body>

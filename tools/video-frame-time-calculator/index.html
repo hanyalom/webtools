@@ -340,6 +340,13 @@
       color: var(--wave);
     }
 
+    #delta .delta-tol {
+      margin-left: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: .75;
+    }
+
     /* Side-by-side snapshots */
     .snapshots-grid {
       display: grid;
@@ -590,6 +597,59 @@
         align-items: flex-start;
         flex-direction: column;
       }
+
+      /* 16px stops iOS Safari from zooming the page when a field is tapped */
+      input,
+      select {
+        font-size: 16px;
+        min-height: 40px;
+      }
+
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="range"],
+      input[type="file"] {
+        min-height: 0;
+      }
+
+      .btn-sm {
+        min-height: 38px;
+        min-width: 44px;
+        padding: 8px 10px;
+        font-size: 14px;
+      }
+
+      /* Frame step buttons share one line on phones */
+      .frame-controls {
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 6px;
+      }
+
+      .frame-controls button {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 2px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+
+      #btn-play-between {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      summary {
+        padding: 8px 0;
+      }
+
+      /* Wide tables scroll sideways instead of stretching the page */
+      table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
     }
   </style>
 </head>
@@ -715,14 +775,11 @@
   <div id="player-container" style="display: none;">
     <div class="row-between" style="margin-bottom: 6px;">
       <div class="row" style="margin: 0;">
-        <button type="button" id="btn-first" title="First frame">|◀</button>
-        <button type="button" id="btn-step-back-10" title="Back 10 frames">◀◀ -10</button>
-        <button type="button" id="btn-step-back-1" title="Back 1 frame (Left Arrow)">◀ -1</button>
-        <button type="button" class="btn-primary" id="btn-play" title="Play / Pause (Space)">▶ Play</button>
-        <button type="button" id="btn-step-fwd-1" title="Forward 1 frame (Right Arrow)">+1 ▶</button>
-        <button type="button" id="btn-step-fwd-10" title="Forward 10 frames">+10 ▶▶</button>
-        <button type="button" id="btn-last" title="Last frame">▶|</button>
-        <button type="button" id="btn-play-between" title="Loop between Move and Screen Change">▶ Play between markers</button>
+        <button type="button" class="btn-sm" id="btn-v-zoom-in">Zoom +</button>
+        <button type="button" class="btn-sm" id="btn-v-zoom-out">Zoom −</button>
+        <button type="button" class="btn-sm" id="btn-v-zoom-fit">Fit</button>
+        <button type="button" class="btn-sm" id="btn-v-zoom-100">100%</button>
+        <span class="sm">Wheel or pinch = zoom · drag = pan · double-tap/click = reset</span>
       </div>
 
       <div class="row" style="margin: 0;">
@@ -742,18 +799,21 @@
     </div>
 
     <div class="row-between" style="margin-top: 6px;">
+      <div class="row frame-controls" style="margin: 0;">
+        <button type="button" id="btn-step-back-10" title="Back 10 frames">◀◀ -10</button>
+        <button type="button" id="btn-step-back-1" title="Back 1 frame (Left Arrow)">◀ -1</button>
+        <button type="button" class="btn-primary" id="btn-play" title="Play / Pause (Space)" aria-label="Play">▶</button>
+        <button type="button" id="btn-step-fwd-1" title="Forward 1 frame (Right Arrow)">+1 ▶</button>
+        <button type="button" id="btn-step-fwd-10" title="Forward 10 frames">+10 ▶▶</button>
+      </div>
+      <button type="button" id="btn-play-between" title="Loop between Move and Screen Change">▶ Play between markers</button>
+    </div>
+
+    <div class="row-between" style="margin-top: 6px;">
       <div class="row" style="margin: 0;">
         <button type="button" class="btn-move" id="btn-set-move">📌 Set Move Event (Frame 1)</button>
         <button type="button" class="btn-screen" id="btn-set-screen">📌 Set Screen Change (Frame 2)</button>
         <button type="button" id="btn-reset-markers" class="btn-sm">↺ Reset markers</button>
-      </div>
-
-      <div class="row" style="margin: 0;">
-        <button type="button" class="btn-sm" id="btn-v-zoom-in">Zoom +</button>
-        <button type="button" class="btn-sm" id="btn-v-zoom-out">Zoom −</button>
-        <button type="button" class="btn-sm" id="btn-v-zoom-fit">Fit</button>
-        <button type="button" class="btn-sm" id="btn-v-zoom-100">100%</button>
-        <span class="sm">Wheel or pinch = zoom · drag = pan · double-tap/click = reset</span>
       </div>
     </div>
 
@@ -1578,12 +1638,10 @@
       seekToFrame(currentFrame + delta);
     }
 
-    $('btn-first').onclick = () => stepFrames(-Infinity);
     $('btn-step-back-10').onclick = () => stepFrames(-10);
     $('btn-step-back-1').onclick = () => stepFrames(-1);
     $('btn-step-fwd-1').onclick = () => stepFrames(1);
     $('btn-step-fwd-10').onclick = () => stepFrames(10);
-    $('btn-last').onclick = () => stepFrames(Infinity);
 
     $('frame-input').addEventListener('change', e => {
       seekToFrame(parseInt(e.target.value) || 0);
@@ -1604,7 +1662,8 @@
 
     /* ---------- Playback Loop ---------- */
     function updatePlayButton() {
-      $('btn-play').textContent = playing ? '⏸ Pause' : '▶ Play';
+      $('btn-play').textContent = playing ? '⏸' : '▶';
+      $('btn-play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
       $('btn-play-between').textContent = playingBetween ? '■ Stop playback' : '▶ Play between markers';
     }
 
@@ -1841,7 +1900,14 @@
       // slow-motion ratio to express latency in real capture time.
       const latencyMs = (diffFrames / fps) * slowmo * 1000;
 
+      // One frame of the recording, in real time: the result can be off by up to this much.
+      const frameTimeMs = (1 / fps) * slowmo * 1000;
       $('delta').textContent = latencyMs.toFixed(3) + ' ms';
+      const tol = document.createElement('small');
+      tol.className = 'delta-tol';
+      tol.title = 'One video frame in real time. The result can be off by up to this much; a higher slow-motion speed makes it smaller.';
+      tol.textContent = `(±${frameTimeMs.toFixed(2)} ms)`;
+      $('delta').appendChild(tol);
       $('info').textContent =
         `Move: Frame ${moveFrame} · Screen: Frame ${screenFrame} · ` +
         `Diff: ${diffFrames} frames · ` +

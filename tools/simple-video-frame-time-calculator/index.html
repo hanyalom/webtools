@@ -81,10 +81,20 @@
             </label>
           </div>
           <p class="video-instructions">Set your camera’s recording frame rate and, if the video was saved in slow motion, its playback speed. Then mark the first frame where the mouse starts moving and the first frame where the screen responds.</p>
-          <video id="video-player" controls playsinline preload="metadata"></video>
+          <div class="zoom-controls" role="group" aria-label="Video zoom">
+            <button class="zoom-button" id="zoom-in" type="button">Zoom +</button>
+            <button class="zoom-button" id="zoom-out" type="button">Zoom −</button>
+            <button class="zoom-button" id="zoom-fit" type="button">Fit</button>
+            <span class="zoom-hint">Pinch or scroll to zoom · drag to pan · double-tap to reset</span>
+          </div>
+          <div class="video-stage" id="video-stage">
+            <canvas id="video-canvas" aria-label="Video frame"></canvas>
+            <div class="video-badge video-frame-badge" aria-live="polite">Frame <strong id="frame-number">0</strong> · <span id="time-display">0.000 s</span></div>
+            <div class="video-badge video-zoom-badge" id="zoom-badge">100%</div>
+          </div>
           <div class="frame-controls" role="group" aria-label="Frame-by-frame controls">
             <button class="button-secondary" id="previous-frame" type="button" aria-label="Previous frame">← Previous frame</button>
-            <span class="frame-display">Frame <strong id="frame-number">0</strong> · <span id="time-display">0.000 s</span></span>
+            <button class="button-primary play-button" id="play-pause" type="button" aria-label="Play" title="Play / Pause (Space)">▶</button>
             <button class="button-secondary" id="next-frame" type="button" aria-label="Next frame">Next frame →</button>
           </div>
           <label class="timeline-label" for="frame-slider">Move through the recording</label>
@@ -100,7 +110,7 @@
           </div>
           <div class="measurement-result" id="measurement-result" hidden>
             <span>Estimated mouse-to-screen response</span>
-            <strong><span id="latency-value">—</span><small>ms</small></strong>
+            <strong><span id="latency-value">—</span><small>ms</small><small class="latency-tolerance" id="latency-tolerance" title="One video frame in real time. The result can be off by up to this much; a higher slow-motion speed makes it smaller."></small></strong>
             <p>Estimate based on the marked video frames and frame rate.</p>
           </div>
           <p class="calculator-error" id="video-error" role="alert" hidden></p>
@@ -113,6 +123,8 @@
       <p class="guided-footer">A higher recording frame rate gives a more precise estimate. Videos stay on your device.</p>
     </div>
   </main>
+  <!-- Decodes the video off-screen; frames are drawn onto #video-canvas -->
+  <video id="video-player" playsinline muted preload="auto" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;"></video>
   <input id="replace-video-file" type="file" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.wmv,.3gp" hidden>
 </body>
 </html>

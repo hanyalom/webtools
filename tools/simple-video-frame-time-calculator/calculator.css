@@ -170,30 +170,104 @@
   line-height: 1.6;
 }
 
-#video-player {
-  display: block;
-  width: 100%;
-  max-height: min(52vh, 520px);
-  border-radius: 15px;
-  background: #08090b;
+/* Zoom toolbar above the video */
+.zoom-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
+.zoom-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zoom-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.zoom-hint {
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+/* Canvas video player with zoom & pan */
+.video-stage {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: min(52vh, 520px);
+  min-height: 240px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #08090b;
+  user-select: none;
+}
+
+#video-canvas {
+  /* Absolute so the canvas never props the stage open when the window shrinks */
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+#video-canvas.grabbing {
+  cursor: grabbing;
+}
+
+.video-badge {
+  position: absolute;
+  top: 9px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, .7);
+  color: #fff;
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.video-frame-badge {
+  left: 10px;
+}
+
+.video-zoom-badge {
+  right: 10px;
+}
+
+/* Frame stepping: previous · play/pause · next */
 .frame-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   margin-top: 12px;
 }
 
-.frame-display {
-  color: var(--muted);
-  font-size: .82rem;
-  text-align: center;
+.frame-controls .button-secondary {
+  flex: 1 1 0;
+  max-width: 220px;
 }
 
-.frame-display strong {
-  color: var(--text);
+.play-button {
+  min-width: 64px;
+  padding-inline: 0;
+  font-size: 1.15rem;
 }
 
 .timeline-label {
@@ -293,6 +367,13 @@
   letter-spacing: 0;
 }
 
+.measurement-result strong .latency-tolerance {
+  margin-left: 4px;
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .measurement-result p {
   margin: 0;
   color: var(--muted);
@@ -352,19 +433,26 @@
     gap: 10px;
   }
 
-  .frame-controls {
-    flex-wrap: wrap;
+  .video-stage {
+    height: 46vh;
   }
 
-  .frame-display {
-    order: -1;
+  .zoom-hint {
     flex-basis: 100%;
   }
 
-  .frame-controls button {
-    flex: 1;
-    padding-inline: 8px;
+  .frame-controls {
+    gap: 8px;
+  }
+
+  .frame-controls .button-secondary {
+    padding-inline: 6px;
     font-size: .8rem;
+    white-space: nowrap;
+  }
+
+  .play-button {
+    min-width: 56px;
   }
 
   .video-footer-actions {

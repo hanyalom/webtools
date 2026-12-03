@@ -9,6 +9,17 @@ let moveFrame = null;
 let screenFrame = null;
 let fileSelectionId = 0;
 let detectedDetails = null;
+let playing = false;
+let playLoopId = 0;
+
+// Canvas player state (same zoom & pan behaviour as the full calculator)
+const canvas = $("video-canvas");
+const ctx = canvas.getContext("2d");
+let zoom = 1;
+let panX = 0;
+let panY = 0;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function cleanFps(fps) {
   if (Math.abs(fps - 29.97) < 0.05) return 29.97;
@@ -199,10 +210,12 @@ function updateFrameDisplay() {
   $("time-display").textContent = `${video.currentTime.toFixed(3)} s`;
   $("frame-slider").value = String(currentFrame);
   updateMarkers();
+  renderVideo();
 }
 
 function seekFrame(frame) {
   if (!totalFrames) return;
+  if (playing) pause();
   currentFrame = Math.max(0, Math.min(totalFrames - 1, frame));
   const targetTime = Math.min(duration, (currentFrame + 0.5) / frameRate());
   video.currentTime = targetTime;
@@ -218,7 +231,12 @@ function updateMarkers() {
   if (moveFrame !== null && screenFrame !== null) {
     const latency = (screenFrame - moveFrame) / frameRate() * slowMotionSpeed() * 1000;
     $("measurement-result").hidden = latency < 0;
-    if (latency >= 0) $("latency-value").textContent = latency.toFixed(2);
+    if (latency >= 0) {
+      $("latency-value").textContent = latency.toFixed(2);
+      // One frame of the recording, in real time: the result can be off by up to this much.
+      const frameTimeMs = 1 / frameRate() * slowMotionSpeed() * 1000;
+      $("latency-tolerance").textContent = `(±${frameTimeMs.toFixed(2)} ms)`;
+    }
     $("video-error").textContent = latency < 0 ? "The screen response is marked before the mouse movement. Step to a later frame and set the screen response again." : "";
     $("video-error").hidden = latency >= 0;
     $("calculator-progress").style.width = "100%";
@@ -238,6 +256,7 @@ async function openVideo(file) {
     $("upload-error").hidden = false;
     return;
   }
+  if (playing) pause();
   const selectionId = ++fileSelectionId;
   $("calculator-status").textContent = "Detecting video settings…";
   setMetadataStatus($("metadata-status"), "Detecting frame rate…");
@@ -312,8 +331,16 @@ video.addEventListener("loadedmetadata", () => {
   $("calculator-progress").style.width = "24%";
   $("calculator-status").textContent = "Mark when the mouse moves";
   video.currentTime = 0;
-  updateFrameDisplay();
+  // The stage only has a size once the workspace is visible.
+  requestAnimationFrame(() => {
+    fitZoom();
+    updateFrameDisplay();
+  });
 });
+
+video.addEventListener("loadeddata", renderVideo);
+video.addEventListener("seeked", renderVideo);
+video.addEventListener("ended", pause);
 
 video.addEventListener("error", () => {
   const message = video.error?.message || "This browser couldn’t open the video. Try MP4 or WebM, or use the full video calculator.";
@@ -365,7 +392,195 @@ $("reset-markers").addEventListener("click", () => {
   updateMarkers();
 });
 
+/* ---------- Canvas rendering, zoom & pan ---------- */
+function renderVideo() {
+  if (!video.videoWidth || $("video-workspace").hidden) return;
+  const stage = $("video-stage");
+  const width = stage.clientWidth;
+  const height = stage.clientHeight;
+  if (!width || !height) return;
+
+  const scale = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) {
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+  }
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = "#08090b";
+  ctx.fillRect(0, 0, width, height);
+
+  // Fit the video inside the stage, then apply the user's zoom and pan.
+  const videoRatio = video.videoWidth / video.videoHeight;
+  const baseW = videoRatio > width / height ? width : height * videoRatio;
+  const baseH = videoRatio > width / height ? width / videoRatio : height;
+  const drawW = baseW * zoom;
+  const drawH = baseH * zoom;
+  ctx.drawImage(video, (width - drawW) / 2 + panX, (height - drawH) / 2 + panY, drawW, drawH);
+  $("zoom-badge").textContent = `${Math.round(zoom * 100)}%`;
+}
+
+function fitZoom() {
+  zoom = 1;
+  panX = 0;
+  panY = 0;
+  renderVideo();
+}
+
+// Zoom by a factor, keeping the point (x, y) — relative to the stage centre — in place.
+function zoomAt(factor, x = 0, y = 0) {
+  const target = clamp(zoom * factor, 0.25, 10);
+  const ratio = target / zoom;
+  panX = x - (x - panX) * ratio;
+  panY = y - (y - panY) * ratio;
+  zoom = target;
+  renderVideo();
+}
+
+function pointFromCenter(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: clientX - rect.left - rect.width / 2, y: clientY - rect.top - rect.height / 2 };
+}
+
+$("zoom-in").addEventListener("click", () => zoomAt(1.25));
+$("zoom-out").addEventListener("click", () => zoomAt(0.8));
+$("zoom-fit").addEventListener("click", fitZoom);
+canvas.addEventListener("dblclick", fitZoom);
+
+canvas.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const point = pointFromCenter(event.clientX, event.clientY);
+  zoomAt(event.deltaY < 0 ? 1.15 : 0.87, point.x, point.y);
+}, { passive: false });
+
+// Mouse: drag to pan
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "touch") return;
+  dragging = true;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  canvas.classList.add("grabbing");
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (event.pointerType === "touch" || !dragging) return;
+  panX += event.clientX - lastX;
+  panY += event.clientY - lastY;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  renderVideo();
+});
+const endDrag = (event) => {
+  if (event.pointerType === "touch") return;
+  dragging = false;
+  canvas.classList.remove("grabbing");
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+// Touch: one finger pans, two fingers pinch-zoom, double-tap resets
+let touchMode = "none";
+let pinchStart = null;
+let lastTap = 0;
+const touchDistance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+canvas.addEventListener("touchstart", (event) => {
+  if (event.touches.length === 1) {
+    touchMode = "pan";
+    lastX = event.touches[0].clientX;
+    lastY = event.touches[0].clientY;
+  } else if (event.touches.length === 2) {
+    touchMode = "pinch";
+    const [a, b] = event.touches;
+    const mid = pointFromCenter((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    pinchStart = { distance: touchDistance(a, b), zoom, panX, panY, mid };
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchmove", (event) => {
+  if (touchMode === "none") return;
+  event.preventDefault(); // keep the page from scrolling while panning the video
+  if (touchMode === "pan" && event.touches.length === 1) {
+    panX += event.touches[0].clientX - lastX;
+    panY += event.touches[0].clientY - lastY;
+    lastX = event.touches[0].clientX;
+    lastY = event.touches[0].clientY;
+    renderVideo();
+  } else if (event.touches.length === 2 && pinchStart?.distance > 0) {
+    const [a, b] = event.touches;
+    const mid = pointFromCenter((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    const target = clamp(pinchStart.zoom * touchDistance(a, b) / pinchStart.distance, 0.25, 10);
+    const anchorX = (pinchStart.mid.x - pinchStart.panX) / pinchStart.zoom;
+    const anchorY = (pinchStart.mid.y - pinchStart.panY) / pinchStart.zoom;
+    zoom = target;
+    panX = mid.x - anchorX * target;
+    panY = mid.y - anchorY * target;
+    renderVideo();
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchend", (event) => {
+  if (event.touches.length === 1) {
+    touchMode = "pan";
+    lastX = event.touches[0].clientX;
+    lastY = event.touches[0].clientY;
+  } else if (event.touches.length === 0) {
+    const now = Date.now();
+    if (now - lastTap < 300) fitZoom();
+    lastTap = now;
+    touchMode = "none";
+  }
+});
+canvas.addEventListener("touchcancel", () => { touchMode = "none"; });
+
+window.addEventListener("resize", renderVideo);
+
+/* ---------- Play / pause ---------- */
+function updatePlayButton() {
+  $("play-pause").textContent = playing ? "⏸" : "▶";
+  $("play-pause").setAttribute("aria-label", playing ? "Pause" : "Play");
+}
+
+function playLoop() {
+  if (!playing) return;
+  currentFrame = clamp(Math.floor(video.currentTime * frameRate()), 0, totalFrames - 1);
+  updateFrameDisplay();
+  playLoopId = requestAnimationFrame(playLoop);
+}
+
+function play() {
+  if (!totalFrames) return;
+  if (currentFrame >= totalFrames - 1) seekFrame(0);
+  playing = true;
+  updatePlayButton();
+  video.play().catch(() => pause());
+  playLoop();
+}
+
+function pause() {
+  playing = false;
+  cancelAnimationFrame(playLoopId);
+  video.pause();
+  updatePlayButton();
+  if (totalFrames) {
+    currentFrame = clamp(Math.floor(video.currentTime * frameRate()), 0, totalFrames - 1);
+    updateFrameDisplay();
+  }
+}
+
+$("play-pause").addEventListener("click", () => (playing ? pause() : play()));
+
 window.addEventListener("keydown", (event) => {
+  if (event.key === " " && !$("video-workspace").hidden && !["INPUT", "SELECT", "BUTTON", "A"].includes(document.activeElement.tagName)) {
+    event.preventDefault();
+    if (playing) pause();
+    else play();
+    return;
+  }
   if (["INPUT", "VIDEO", "BUTTON", "A"].includes(document.activeElement.tagName)) return;
   if (event.key === "ArrowLeft") {
     event.preventDefault();

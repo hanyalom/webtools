@@ -473,6 +473,30 @@
         align-items: flex-start;
         flex-direction: column;
       }
+
+      /* 16px stops iOS Safari from zooming the page when a field is tapped */
+      input,
+      select {
+        font-size: 16px;
+        min-height: 40px;
+      }
+
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="range"] {
+        min-height: 0;
+      }
+
+      summary {
+        padding: 8px 0;
+      }
+
+      /* Wide tables scroll sideways instead of stretching the page */
+      table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
     }
   </style>
 </head>
