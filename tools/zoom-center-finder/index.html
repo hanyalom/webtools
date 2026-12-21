@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Collinear Point Plotter (X, Y, Z)</title>
+    <title>Zoom Center Finder</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
@@ -149,6 +149,14 @@
                 class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">
                 Origin: Center
             </button>
+
+            <div class="flex items-center gap-1.5" title="0 = subtle original grid color, 100 = reversed/high-contrast color">
+                <label for="gridGraySlider" class="font-medium text-zinc-500 dark:text-zinc-400">Grid:</label>
+                <input id="gridGraySlider" type="range" min="0" max="100" step="1" value="0"
+                    aria-label="Gridlines color slider"
+                    class="w-16 accent-cyan-500 cursor-pointer" />
+                <span id="gridGrayValue" class="w-6 text-right font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">0</span>
+            </div>
         </div>
     </main>
 
@@ -161,12 +169,12 @@
                 
                 <!-- Active Target Selector Buttons (Set X / Set Y / X-Line / Y-Line) -->
                 <div class="flex flex-wrap items-center bg-zinc-200/80 dark:bg-zinc-950 p-1 rounded-xl border border-zinc-300 dark:border-zinc-800 gap-0.5">
-                    <button id="btnSelectX" type="button" 
+                    <button id="btnSelectX" type="button" title="Set X before zooming in"
                         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 shadow-sm">
                         <span class="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400"></span>
                         <span>Set X</span>
                     </button>
-                    <button id="btnSelectY" type="button" 
+                    <button id="btnSelectY" type="button" title="Set Y (when zoomed in)"
                         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-transparent">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
                         <span>Set Y</span>
@@ -378,6 +386,8 @@
             const gridStepYInput = document.getElementById('gridStepY');
             const btnToggleAxes = document.getElementById('btnToggleAxes');
             const btnGridOrigin = document.getElementById('btnGridOrigin');
+            const gridGraySlider = document.getElementById('gridGraySlider');
+            const gridGrayValue = document.getElementById('gridGrayValue');
 
             const btnToggleGuides = document.getElementById('btnToggleGuides');
             const btnThemeToggle = document.getElementById('btnThemeToggle');
@@ -416,6 +426,7 @@
                 pixelArea: 1,            // 1, 4, 9, 16, 25, 36, 49 (side = sqrt(pixelArea))
                 isDark: true,            // Theme flag
                 bgGray: 0,               // 0 = original theme color, 100 = reversed color
+                gridGray: 0,             // 0 = original grid color, 100 = reversed color
                 showGrid: false,         // Background grid visibility
                 showAxes: true,          // Main X/Y axes visibility when grid is active
                 gridOrigin: 'center',    // 'center' | 'topleft'
@@ -671,7 +682,14 @@
                 const originX = state.gridOrigin === 'center' ? Math.floor(state.physWidth / 2) : 0;
                 const originY = state.gridOrigin === 'center' ? Math.floor(state.physHeight / 2) : 0;
 
-                const minorGridColor = state.isDark ? 'rgba(63, 63, 70, 0.42)' : 'rgba(212, 212, 216, 0.75)';
+                const gt = Math.max(0, Math.min(100, state.gridGray)) / 100;
+                const gStart = state.isDark ? [63, 63, 70] : [212, 212, 216];
+                const gEnd = state.isDark ? [255, 255, 255] : [9, 9, 11];
+                const gr = Math.round(gStart[0] + (gEnd[0] - gStart[0]) * gt);
+                const gg = Math.round(gStart[1] + (gEnd[1] - gStart[1]) * gt);
+                const gb = Math.round(gStart[2] + (gEnd[2] - gStart[2]) * gt);
+                const gAlpha = (state.isDark ? 0.42 : 0.75) + (1 - (state.isDark ? 0.42 : 0.75)) * gt * 0.6;
+                const minorGridColor = `rgba(${gr}, ${gg}, ${gb}, ${gAlpha.toFixed(2)})`;
                 const axisXColor = state.isDark ? 'rgba(34, 211, 238, 0.45)' : 'rgba(8, 145, 178, 0.45)';
                 const axisYColor = state.isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(5, 150, 105, 0.45)';
 
@@ -1058,6 +1076,13 @@
             bgGraySlider.addEventListener('input', () => {
                 state.bgGray = parseInt(bgGraySlider.value, 10) || 0;
                 applyBackgroundColor();
+            });
+
+            // Gridlines Color Slider (0 = original grid color, 100 = reversed/high-contrast)
+            gridGraySlider.addEventListener('input', () => {
+                state.gridGray = parseInt(gridGraySlider.value, 10) || 0;
+                gridGrayValue.textContent = String(state.gridGray);
+                render();
             });
 
             // Grid & Axes Controls (Floats inside canvasContainer so canvas dimensions never change)
