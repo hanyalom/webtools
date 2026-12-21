@@ -163,10 +163,10 @@
     <!-- Fixed Mobile-Friendly Bottom Footer Toolbar -->
     <footer class="w-full bg-zinc-100/95 dark:bg-zinc-900/95 backdrop-blur-xl border-t border-zinc-200 dark:border-zinc-800 px-2.5 py-2 sm:px-5 sm:py-2.5 z-30 shadow-2xl transition-colors duration-150">
         <div class="max-w-7xl mx-auto flex flex-col gap-2">
-            
+
             <!-- Top Row: Interactive Tools -->
             <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-                
+
                 <!-- Active Target Selector Buttons (Set X / Set Y / X-Line / Y-Line) -->
                 <div class="flex flex-wrap items-center bg-zinc-200/80 dark:bg-zinc-950 p-1 rounded-xl border border-zinc-300 dark:border-zinc-800 gap-0.5">
                     <button id="btnSelectX" type="button" title="Set X before zooming in"
@@ -206,25 +206,23 @@
                     </button>
                 </div>
 
-                <!-- Pixel Size Selector (Custom button menu so it works reliably inside popped-out windows too) -->
-                <div class="relative flex items-center gap-1.5 bg-zinc-200/80 dark:bg-zinc-950 px-2.5 py-1 rounded-xl border border-zinc-300 dark:border-zinc-800">
-                    <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400 select-none">Px:</span>
-                    <button id="btnPixelSize" type="button" aria-label="Pixel Marker Size"
-                        class="flex items-center gap-1 px-2 py-1 rounded-lg font-mono text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 hover:border-cyan-500 transition">
-                        <span id="pixelSizeLabel">1 (1×1)</span>
-                        <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
+                <!-- Pixel Size Control (Stepper with - / + and odd positive integer input, default = 1, plus Circle toggle) -->
+                <div class="flex items-center gap-1.5 bg-zinc-200/80 dark:bg-zinc-950 px-2 py-1 rounded-xl border border-zinc-300 dark:border-zinc-800">
+                    <label for="pixelSizeInput" class="text-xs font-medium text-zinc-600 dark:text-zinc-400 select-none">Px:</label>
+                    <button id="btnPxDec" type="button" title="Decrease Pixel Size by 2 (odd numbers only)" aria-label="Decrease Pixel Size"
+                        class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs transition">
+                        −
                     </button>
-                    <div id="pixelSizeMenu" class="hidden absolute bottom-full mb-1.5 left-0 z-50 min-w-[96px] py-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-2xl">
-                        <button type="button" data-px="1" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">1 (1×1)</button>
-                        <button type="button" data-px="4" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">4 (2×2)</button>
-                        <button type="button" data-px="9" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">9 (3×3)</button>
-                        <button type="button" data-px="16" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">16 (4×4)</button>
-                        <button type="button" data-px="25" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">25 (5×5)</button>
-                        <button type="button" data-px="36" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">36 (6×6)</button>
-                        <button type="button" data-px="49" class="w-full text-left px-3 py-1.5 font-mono text-xs hover:bg-cyan-500/15 hover:text-cyan-600 dark:hover:text-cyan-300">49 (7×7)</button>
-                    </div>
+                    <input id="pixelSizeInput" type="number" min="1" step="2" value="1" inputmode="numeric"
+                        class="w-12 px-1.5 py-0.5 text-center font-mono text-xs font-semibold rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-cyan-500" />
+                    <button id="btnPxInc" type="button" title="Increase Pixel Size by 2 (odd numbers only)" aria-label="Increase Pixel Size"
+                        class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs transition">
+                        +
+                    </button>
+                    <label class="flex items-center gap-1 ml-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 cursor-pointer select-none" title="Draw markers as circles instead of squares">
+                        <input id="chkCircleShape" type="checkbox" class="w-3.5 h-3.5 rounded accent-cyan-500 cursor-pointer" />
+                        <span>Circle</span>
+                    </label>
                 </div>
 
                 <!-- Background Grayness Slider (0 = original theme color, 100 = reversed color) -->
@@ -339,7 +337,7 @@
 
     <script>
         /**
-         * Collinear Point Plotter (X, Y, Z)
+         * Zoom Center Finder (Collinear Point Plotter X, Y, Z)
          * True 1:1 physical device pixel plotting engine.
          * Computes Z = Y + (Y - X) / (Zoom - 1) so |YZ| = |XY| / (Zoom - 1).
          */
@@ -374,9 +372,12 @@
             const zoomInput = document.getElementById('zoomInput');
             const btnZoomDec = document.getElementById('btnZoomDec');
             const btnZoomInc = document.getElementById('btnZoomInc');
-            const btnPixelSize = document.getElementById('btnPixelSize');
-            const pixelSizeLabel = document.getElementById('pixelSizeLabel');
-            const pixelSizeMenu = document.getElementById('pixelSizeMenu');
+
+            const pixelSizeInput = document.getElementById('pixelSizeInput');
+            const btnPxDec = document.getElementById('btnPxDec');
+            const btnPxInc = document.getElementById('btnPxInc');
+            const chkCircleShape = document.getElementById('chkCircleShape');
+
             const bgGraySlider = document.getElementById('bgGraySlider');
             const bgGrayValue = document.getElementById('bgGrayValue');
 
@@ -423,7 +424,8 @@
                 activeTarget: 'X',       // 'X' | 'Y' | 'LINE_X' | 'LINE_Y'
                 initialSetupDone: false, // True once 1st->X and 2nd->Y initial sequence completes
                 zoom: 8,                 // Default Zoom = 8
-                pixelArea: 1,            // 1, 4, 9, 16, 25, 36, 49 (side = sqrt(pixelArea))
+                pixelSize: 1,            // Odd positive integer side/diameter (1, 3, 5, ...), default = 1
+                isCircle: false,         // False = square, True = circle
                 isDark: true,            // Theme flag
                 bgGray: 0,               // 0 = original theme color, 100 = reversed color
                 gridGray: 0,             // 0 = original grid color, 100 = reversed color
@@ -531,8 +533,6 @@
             // --- UI Synchronization ---
             function applyBackgroundColor() {
                 const t = Math.max(0, Math.min(100, state.bgGray)) / 100;
-                // Dark mode original: zinc-950 (#09090b -> 9,9,11), reversed: #ffffff (255,255,255)
-                // Light mode original: #ffffff (255,255,255), reversed: zinc-950 (#09090b -> 9,9,11)
                 const start = state.isDark ? [9, 9, 11] : [255, 255, 255];
                 const end = state.isDark ? [255, 255, 255] : [9, 9, 11];
                 const r = Math.round(start[0] + (end[0] - start[0]) * t);
@@ -543,14 +543,12 @@
             }
 
             function updateUI() {
-                // Active target buttons (Set X / Set Y / X-Line / Y-Line)
                 const activeClassesX = ['bg-cyan-500/20', 'text-cyan-700', 'dark:text-cyan-300', 'border-cyan-500/40', 'shadow-sm'];
                 const activeClassesY = ['bg-emerald-500/20', 'text-emerald-700', 'dark:text-emerald-300', 'border-emerald-500/40', 'shadow-sm'];
                 const activeClassesLineX = ['bg-violet-500/20', 'text-violet-700', 'dark:text-violet-300', 'border-violet-500/40', 'shadow-sm'];
                 const activeClassesLineY = ['bg-fuchsia-500/20', 'text-fuchsia-700', 'dark:text-fuchsia-300', 'border-fuchsia-500/40', 'shadow-sm'];
                 const inactiveClasses = ['text-zinc-600', 'dark:text-zinc-400', 'hover:text-zinc-900', 'dark:hover:text-zinc-200', 'border-transparent'];
 
-                // Reset all 4 selector buttons to inactive
                 [btnSelectX, btnSelectY, btnSelectLineX, btnSelectLineY].forEach(btn => {
                     btn.classList.remove(...activeClassesX, ...activeClassesY, ...activeClassesLineX, ...activeClassesLineY);
                     btn.classList.add(...inactiveClasses);
@@ -585,7 +583,6 @@
                     nudgeTargetLabel.className = 'text-fuchsia-600 dark:text-fuchsia-400';
                 }
 
-                // Guidance status banner text
                 if (state.activeTarget === 'LINE_X' || state.activeTarget === 'LINE_Y') {
                     statusText.textContent = 'Click to place active line • D-pad ↑/↓ moves X-Line, ←/→ moves Y-Line';
                 } else if (!state.pointX && !state.pointY) {
@@ -596,10 +593,8 @@
                     statusText.textContent = `Click or use D-pad to adjust Point ${state.activeTarget} (1px)`;
                 }
 
-                // Undo button state
                 btnUndo.disabled = state.history.length === 0;
 
-                // Geometry telemetry & Zoom validation
                 const geom = computeGeometry();
 
                 if (!Number.isFinite(state.zoom) || state.zoom <= 1) {
@@ -646,19 +641,14 @@
                 canvas.width = state.physWidth;
                 canvas.height = state.physHeight;
 
-                // Identity transform: 1 canvas unit == 1 true physical device pixel
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.imageSmoothingEnabled = false;
                 render();
             }
 
-            // --- Helper: Pixel Block Bounds ---
-            /**
-             * Computes the top-left corner and side length (in physical pixels) for a marker
-             * centered at integer physical pixel (px, py) given state.pixelArea (1, 4, 9, 16, 25, 36, 49).
-             */
+            // --- Helper: Pixel Block Bounds & Shape Rendering ---
             function getMarkerRect(px, py) {
-                const side = Math.max(1, Math.round(Math.sqrt(state.pixelArea)));
+                const side = Math.max(1, Math.round(state.pixelSize || 1));
                 const half = Math.floor(side / 2);
                 return {
                     left: Math.round(px) - half,
@@ -667,12 +657,21 @@
                 };
             }
 
-            // --- Canvas Rendering ---
+            function drawMarkerShape(left, top, side, color) {
+                ctx.fillStyle = color;
+                if (state.isCircle && side > 1) {
+                    const cx = left + side / 2;
+                    const cy = top + side / 2;
+                    const r = side / 2;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillRect(left, top, side, side);
+                }
+            }
 
-            /**
-             * Draws background grid & X/Y axes symmetrically outward from the chosen origin
-             * so every vertical and horizontal line renders reliably without skipping.
-             */
+            // --- Canvas Rendering ---
             function drawBackgroundGrid() {
                 if (!state.showGrid) return;
 
@@ -695,7 +694,6 @@
 
                 ctx.save();
 
-                // Vertical lines (X steps) outward in both directions from originX
                 ctx.fillStyle = minorGridColor;
                 for (let x = originX; x < state.physWidth; x += stepX) {
                     if (state.showAxes && x === originX) continue;
@@ -705,7 +703,6 @@
                     ctx.fillRect(x, 0, 1, state.physHeight);
                 }
 
-                // Horizontal lines (Y steps) outward in both directions from originY
                 for (let y = originY; y < state.physHeight; y += stepY) {
                     if (state.showAxes && y === originY) continue;
                     ctx.fillRect(0, y, state.physWidth, 1);
@@ -714,13 +711,10 @@
                     ctx.fillRect(0, y, state.physWidth, 1);
                 }
 
-                // Prominent X and Y main axes
                 if (state.showAxes) {
-                    // X-axis (horizontal line at y = originY)
                     ctx.fillStyle = axisXColor;
                     ctx.fillRect(0, originY, state.physWidth, 1);
 
-                    // Y-axis (vertical line at x = originX)
                     ctx.fillStyle = axisYColor;
                     ctx.fillRect(originX, 0, 1, state.physHeight);
                 }
@@ -728,10 +722,6 @@
                 ctx.restore();
             }
 
-            /**
-             * Draws user-added selectable & fine-adjustable X-Line (horizontal, y = const)
-             * and Y-Line (vertical, x = const) at exact 1-pixel thickness.
-             */
             function drawReferenceLines() {
                 ctx.save();
                 const fontSize = Math.max(10, Math.round(10 * state.dpr));
@@ -768,18 +758,13 @@
                 ctx.restore();
             }
 
-            /**
-             * Draws an exact side x side physical pixel marker and a non-overlapping offset label.
-             */
             function drawPointMarker(pt, label, primaryColor) {
                 if (!pt) return;
                 const { left, top, side } = getMarkerRect(pt.x, pt.y);
 
                 ctx.save();
-                ctx.fillStyle = primaryColor;
-                ctx.fillRect(left, top, side, side);
+                drawMarkerShape(left, top, side, primaryColor);
 
-                // Offset text label positioned away from the pixel block so it never covers the marker
                 if (state.showGuides) {
                     const fontSize = Math.max(11, Math.round(11 * state.dpr));
                     const pad = Math.round(10 * state.dpr) + Math.ceil(side / 2);
@@ -795,10 +780,6 @@
                 ctx.restore();
             }
 
-            /**
-             * Draws the faint pixel placeholder and a crisp custom arrow cursor kept strictly
-             * 5 physical pixels outside the outer bottom-right edge of the placeholder block.
-             */
             function drawHoverPlaceholderAndCursor() {
                 if (!state.hoverPos) return;
                 const { left, top, side } = getMarkerRect(state.hoverPos.x, state.hoverPos.y);
@@ -816,7 +797,6 @@
 
                 ctx.save();
 
-                // Faint reference line preview when LINE_X or LINE_Y is active
                 if (state.activeTarget === 'LINE_X') {
                     ctx.fillStyle = state.isDark ? 'rgba(167, 139, 250, 0.25)' : 'rgba(124, 58, 237, 0.25)';
                     ctx.fillRect(0, state.hoverPos.y, state.physWidth, 1);
@@ -825,11 +805,8 @@
                     ctx.fillRect(state.hoverPos.x, 0, 1, state.physHeight);
                 }
 
-                // 1. Faint physical pixel block placeholder
-                ctx.fillStyle = faintColor;
-                ctx.fillRect(left, top, side, side);
+                drawMarkerShape(left, top, side, faintColor);
 
-                // 2. Custom vector arrow pointer offset strictly 5 physical pixels from the outer edge of the placeholder
                 const gap = 5;
                 const tipX = left + side + gap;
                 const tipY = top + side + gap;
@@ -858,17 +835,13 @@
                 ctx.clearRect(0, 0, state.physWidth, state.physHeight);
                 ctx.imageSmoothingEnabled = false;
 
-                // 1. Optional Background Grid & X/Y Axes
                 drawBackgroundGrid();
-
-                // 2. User-added X-Line and Y-Line reference lines
                 drawReferenceLines();
 
                 const geom = computeGeometry();
-                const side = Math.max(1, Math.round(Math.sqrt(state.pixelArea)));
+                const side = Math.max(1, Math.round(state.pixelSize || 1));
                 const trim = Math.ceil(side / 2) + 2;
 
-                // 3. Optional connecting collinear guide lines (trimmed before endpoints so markers remain isolated)
                 if (state.showGuides && state.pointX && state.pointY) {
                     ctx.save();
 
@@ -908,23 +881,15 @@
                     ctx.restore();
                 }
 
-                // 3. Faint pixel placeholder + custom pointer kept 5px clear
                 drawHoverPlaceholderAndCursor();
 
-                // 4. Pixel markers X, Y, and computed collinear Z
                 const colorX = state.isDark ? '#22d3ee' : '#0891b2';
                 const colorY = state.isDark ? '#34d399' : '#059669';
                 const colorZ = state.isDark ? '#fbbf24' : '#d97706';
 
-                if (state.pointX) {
-                    drawPointMarker(state.pointX, 'X', colorX);
-                }
-                if (state.pointY) {
-                    drawPointMarker(state.pointY, 'Y', colorY);
-                }
-                if (geom.pointZ) {
-                    drawPointMarker(geom.pointZ, 'Z', colorZ);
-                }
+                if (state.pointX) drawPointMarker(state.pointX, 'X', colorX);
+                if (state.pointY) drawPointMarker(state.pointY, 'Y', colorY);
+                if (geom.pointZ) drawPointMarker(geom.pointZ, 'Z', colorZ);
             }
 
             // --- Pointer & Interaction Handling ---
@@ -945,7 +910,6 @@
                 } else if (state.activeTarget === 'LINE_Y') {
                     state.lineY = pos.x;
                 } else if (!state.initialSetupDone) {
-                    // Initial sequence: 1st click sets X, 2nd click sets Y
                     if (state.activeTarget === 'X') {
                         state.pointX = { x: pos.x, y: pos.y };
                         if (!state.pointY) {
@@ -958,7 +922,6 @@
                         state.initialSetupDone = true;
                     }
                 } else {
-                    // Subsequent clicks reposition whichever point (X or Y) is active
                     if (state.activeTarget === 'X') {
                         state.pointX = { x: pos.x, y: pos.y };
                     } else {
@@ -987,9 +950,7 @@
             });
 
             canvas.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'mouse' && e.button !== 0) {
-                    return;
-                }
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 const pos = getCanvasCoords(e.clientX, e.clientY);
                 state.hoverPos = pos;
                 placeActivePoint(pos);
@@ -1053,39 +1014,52 @@
             btnZoomDec.addEventListener('click', () => adjustZoom(-0.1));
             btnZoomInc.addEventListener('click', () => adjustZoom(0.1));
 
-            // Custom Px Size Menu (reliable in both main window and popped-out window)
-            btnPixelSize.addEventListener('click', (e) => {
-                e.stopPropagation();
-                pixelSizeMenu.classList.toggle('hidden');
-            });
+            // Pixel Size Stepper (odd positive integers only: 1, 3, 5, ...)
+            function toOddPixelSize(val) {
+                const parsed = parseInt(val, 10);
+                if (!Number.isFinite(parsed) || parsed < 1) return 1;
+                return parsed % 2 === 0 ? parsed + 1 : parsed;
+            }
 
-            pixelSizeMenu.querySelectorAll('button[data-px]').forEach((btn) => {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const area = parseInt(btn.getAttribute('data-px'), 10) || 1;
-                    state.pixelArea = area;
-                    pixelSizeLabel.textContent = btn.textContent;
-                    pixelSizeMenu.classList.add('hidden');
+            function setPixelSize(val) {
+                const next = toOddPixelSize(val);
+                state.pixelSize = next;
+                pixelSizeInput.value = String(next);
+                render();
+            }
+
+            pixelSizeInput.addEventListener('input', () => {
+                const raw = pixelSizeInput.value.trim();
+                if (raw === '') return;
+                const parsed = parseInt(raw, 10);
+                if (Number.isFinite(parsed) && parsed >= 1 && parsed % 2 === 1) {
+                    state.pixelSize = parsed;
+                    if (String(parsed) !== raw) pixelSizeInput.value = String(parsed);
                     render();
-                });
+                }
             });
 
-            document.addEventListener('click', () => pixelSizeMenu.classList.add('hidden'));
+            pixelSizeInput.addEventListener('change', () => setPixelSize(pixelSizeInput.value));
+            btnPxDec.addEventListener('click', () => setPixelSize(Math.max(1, (state.pixelSize || 1) - 2)));
+            btnPxInc.addEventListener('click', () => setPixelSize((state.pixelSize || 1) + 2));
 
-            // Background Grayness Slider (0 = original, 100 = reversed)
+            // Circle vs Square marker shape toggle
+            chkCircleShape.addEventListener('change', () => {
+                state.isCircle = chkCircleShape.checked;
+                render();
+            });
+
             bgGraySlider.addEventListener('input', () => {
                 state.bgGray = parseInt(bgGraySlider.value, 10) || 0;
                 applyBackgroundColor();
             });
 
-            // Gridlines Color Slider (0 = original grid color, 100 = reversed/high-contrast)
             gridGraySlider.addEventListener('input', () => {
                 state.gridGray = parseInt(gridGraySlider.value, 10) || 0;
                 gridGrayValue.textContent = String(state.gridGray);
                 render();
             });
 
-            // Grid & Axes Controls (Floats inside canvasContainer so canvas dimensions never change)
             btnToggleGrid.addEventListener('click', () => {
                 state.showGrid = !state.showGrid;
                 btnToggleGrid.querySelector('span').textContent = state.showGrid ? 'Grid: On' : 'Grid: Off';
@@ -1146,6 +1120,7 @@
                         controlsWindow.document.documentElement.classList.remove('dark');
                     }
                     iconSun.classList.add('hidden');
+                    iconMoon.classList.add('hidden');
                     iconMoon.classList.remove('hidden');
                 }
                 render();
@@ -1156,7 +1131,6 @@
             btnUndo.addEventListener('click', undoLastAction);
             btnReset.addEventListener('click', resetAll);
 
-            // Toggle Browser Fullscreen for the main canvas window
             function updateFullscreenLabel() {
                 const isFs = Boolean(document.fullscreenElement);
                 labelFullscreen.textContent = isFs ? 'Exit FS' : 'Fullscreen';
@@ -1179,7 +1153,6 @@
             btnHudFullscreen.addEventListener('click', toggleCanvasFullscreen);
 
             btnFullscreen.addEventListener('click', async () => {
-                // If controls are popped out, browsers block cross-window requestFullscreen()
                 if (controlsWindow && !controlsWindow.closed) {
                     if (!document.fullscreenElement) {
                         window.focus();
@@ -1195,41 +1168,16 @@
                     return;
                 }
 
-                // When controls are docked, fullscreen the entire page so controls stay visible
-                try {
-                    if (!document.fullscreenElement) {
-                        await document.documentElement.requestFullscreen();
-                        showToast('Fullscreen enabled');
-                    } else {
-                        await document.exitFullscreen();
-                    }
-                } catch (err) {
-                    showToast('Fullscreen blocked by browser');
-                }
-                updateFullscreenLabel();
+                await toggleCanvasFullscreen();
             });
 
-            // Double-click directly on the canvas toggles fullscreen (works even when controls are popped out)
-            canvas.addEventListener('dblclick', async () => {
-                try {
-                    if (!document.fullscreenElement) {
-                        await document.documentElement.requestFullscreen();
-                        showToast('Fullscreen enabled');
-                    } else {
-                        await document.exitFullscreen();
-                    }
-                } catch (err) {
-                    showToast('Fullscreen blocked by browser');
-                }
-                updateFullscreenLabel();
-            });
+            canvas.addEventListener('dblclick', toggleCanvasFullscreen);
 
             document.addEventListener('fullscreenchange', () => {
                 updateFullscreenLabel();
                 resizeCanvas();
             });
 
-            // Pop out controls into a separate window leaving only the canvas in the main window
             function dockControlsBack() {
                 if (footerEl && !document.body.contains(footerEl)) {
                     document.body.appendChild(footerEl);
@@ -1242,7 +1190,6 @@
                     gridConfigBarEl.classList.add('absolute', 'bottom-3', 'right-3', 'max-w-[calc(100%-10.5rem)]', 'z-20');
                     canvasContainer.appendChild(gridConfigBarEl);
                 }
-                // Restore horizontal footer layout when docked back
                 footerEl.classList.remove('popout-vertical');
                 const inner = footerEl.firstElementChild;
                 if (inner) {
@@ -1254,8 +1201,6 @@
                         statsRow.classList.add('grid-cols-2', 'sm:grid-cols-6');
                     }
                 }
-                pixelSizeMenu.classList.remove('top-full', 'mt-1.5');
-                pixelSizeMenu.classList.add('bottom-full', 'mb-1.5');
 
                 labelPopOut.textContent = 'Pop Out';
                 controlsWindow = null;
@@ -1314,7 +1259,6 @@
                     const gridHost = doc.getElementById('popoutGrid');
                     if (!nudgeHost || !footerHost || !gridHost) return;
 
-                    // Remove absolute positioning and stack vertically like a phone left-menu
                     nudgePadEl.classList.remove('absolute', 'bottom-3', 'left-3', 'z-20');
                     gridConfigBarEl.classList.remove('absolute', 'bottom-3', 'right-3', 'max-w-[calc(100%-10.5rem)]', 'z-20');
 
@@ -1330,27 +1274,17 @@
                         }
                     }
 
-                    // Open Px menu downward inside vertical popout menu
-                    pixelSizeMenu.classList.remove('bottom-full', 'mb-1.5');
-                    pixelSizeMenu.classList.add('top-full', 'mt-1.5');
-
-                    // Explicitly adopt nodes into the pop-out document while preserving live event listeners
                     nudgeHost.appendChild(doc.adoptNode(nudgePadEl));
                     footerHost.appendChild(doc.adoptNode(footerEl));
                     gridHost.appendChild(doc.adoptNode(gridConfigBarEl));
 
-                    // Close Px menu when clicking elsewhere in the pop-out document
-                    doc.addEventListener('click', () => pixelSizeMenu.classList.add('hidden'));
-
-                    // Attach keyboard handler to the pop-out window so arrow keys control the nudgePad when it has focus
                     win.addEventListener('keydown', handleKeyDown);
 
                     labelPopOut.textContent = 'Dock Back';
                     resizeCanvas();
                 };
 
-                // Mount immediately, and also guard on load in case the browser finalizes the document asynchronously
-                if (doc.getElementById('popoutOverlays') && doc.getElementById('popoutFooter')) {
+                if (doc.getElementById('popoutNudge') && doc.getElementById('popoutFooter') && doc.getElementById('popoutGrid')) {
                     mountControlsIntoPopout();
                 } else {
                     win.addEventListener('load', mountControlsIntoPopout, { once: true });
@@ -1363,12 +1297,6 @@
                 showToast('Controls popped out');
             });
 
-            /**
-             * Nudge active target by 1 physical pixel.
-             * When either X-Line or Y-Line is selected, the D-pad controls BOTH:
-             *   - Up/Down moves horizontal X-Line (y)
-             *   - Left/Right moves vertical Y-Line (x)
-             */
             function nudgeActiveTarget(dx, dy) {
                 if (state.activeTarget === 'LINE_X' || state.activeTarget === 'LINE_Y') {
                     pushHistory();
@@ -1380,16 +1308,6 @@
                         const baseX = state.lineY !== null ? state.lineY : Math.floor(state.physWidth / 2);
                         state.lineY = Math.max(0, Math.min(state.physWidth - 1, baseX + dx));
                     }
-                    updateUI();
-                    render();
-                    return;
-                }
-
-                if (state.activeTarget === 'LINE_Y') {
-                    if (dx === 0) return;
-                    pushHistory();
-                    const base = state.lineY !== null ? state.lineY : Math.floor(state.physWidth / 2);
-                    state.lineY = Math.max(0, Math.min(state.physWidth - 1, base + dx));
                     updateUI();
                     render();
                     return;
@@ -1407,7 +1325,6 @@
                 render();
             }
 
-            // Bottom-Left D-Pad Button Listeners
             btnNudgeUp.addEventListener('click', () => nudgeActiveTarget(0, -1));
             btnNudgeDown.addEventListener('click', () => nudgeActiveTarget(0, 1));
             btnNudgeLeft.addEventListener('click', () => nudgeActiveTarget(-1, 0));
