@@ -5,42 +5,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Zoom Center Finder</title>
     <style id="offlineStyles">
-        /* Design tokens (light & dark themes) - 100% offline, zero external requests */
         :root {
             --bg-body: #fafafa;
             --bg-canvas: #ffffff;
-            --bg-surface: rgba(244, 244, 245, 0.96);
+            --bg-footer: rgba(244, 244, 245, 0.96);
             --bg-panel: rgba(255, 255, 255, 0.94);
-            --bg-control: #e4e4e7;
+            --bg-well: rgba(228, 228, 231, 0.85);
             --bg-input: #ffffff;
             --bg-btn: #ffffff;
             --bg-btn-hover: #e4e4e7;
-            --border-color: #d4d4d8;
+            --bg-readout: rgba(255, 255, 255, 0.92);
+            --text-main: #18181b;
+            --text-muted: #52525b;
+            --border-main: #d4d4d8;
             --border-subtle: #e4e4e7;
-            --text-primary: #18181b;
-            --text-secondary: #52525b;
-            --text-muted: #71717a;
-            --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            --accent-cyan: #0891b2;
+            --accent-cyan-bg: rgba(6, 182, 212, 0.16);
+            --accent-emerald: #059669;
+            --accent-emerald-bg: rgba(16, 185, 129, 0.16);
+            --accent-rose: #e11d48;
+            --accent-rose-bg: rgba(244, 63, 94, 0.16);
+            --accent-violet: #7c3aed;
+            --accent-violet-bg: rgba(139, 92, 246, 0.16);
+            --accent-fuchsia: #c026d3;
+            --accent-fuchsia-bg: rgba(217, 70, 239, 0.16);
+            --accent-amber: #d97706;
         }
         html.dark {
             --bg-body: #09090b;
             --bg-canvas: #09090b;
-            --bg-surface: rgba(24, 24, 27, 0.96);
+            --bg-footer: rgba(24, 24, 27, 0.96);
             --bg-panel: rgba(24, 24, 27, 0.92);
-            --bg-control: #09090b;
+            --bg-well: #09090b;
             --bg-input: #18181b;
             --bg-btn: #27272a;
             --bg-btn-hover: #3f3f46;
-            --border-color: #3f3f46;
+            --bg-readout: rgba(9, 9, 11, 0.85);
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --border-main: #3f3f46;
             --border-subtle: #27272a;
-            --text-primary: #f4f4f5;
-            --text-secondary: #a1a1aa;
-            --text-muted: #71717a;
+            --accent-cyan: #22d3ee;
+            --accent-cyan-bg: rgba(34, 211, 238, 0.16);
+            --accent-emerald: #34d399;
+            --accent-emerald-bg: rgba(52, 211, 153, 0.16);
+            --accent-rose: #fb7185;
+            --accent-rose-bg: rgba(244, 63, 94, 0.2);
+            --accent-violet: #a78bfa;
+            --accent-violet-bg: rgba(167, 139, 250, 0.18);
+            --accent-fuchsia: #e879f9;
+            --accent-fuchsia-bg: rgba(232, 121, 249, 0.18);
+            --accent-amber: #fbbf24;
         }
 
-        /* Lock viewport without scroll bounce on mobile devices */
         *, *::before, *::after { box-sizing: border-box; }
+
         html, body {
             margin: 0;
             padding: 0;
@@ -49,14 +68,36 @@
             overflow: hidden;
             user-select: none;
             -webkit-user-select: none;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg-body);
-            color: var(--text-primary);
-            font-family: var(--font-sans);
-            -webkit-font-smoothing: antialiased;
+            color: var(--text-main);
         }
-        body { display: flex; flex-direction: column; }
 
-        /* Hide native OS cursor over the plotting canvas so nothing obscures the target pixel */
+        body.popout-body {
+            height: auto;
+            min-height: 100vh;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+        }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            width: 100%;
+        }
+
+        #canvasContainer {
+            position: relative;
+            flex: 1 1 auto;
+            width: 100%;
+            overflow: hidden;
+            background: var(--bg-canvas);
+        }
+
         canvas {
             display: block;
             width: 100%;
@@ -67,1521 +108,1311 @@
             image-rendering: crisp-edges;
         }
 
-        /* Hide native browser spin buttons on number inputs for cleaner compact layout */
         input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
         input[type="number"] { -moz-appearance: textfield; }
 
-        /* Layout & Component Utilities (replaces Tailwind CDN) */
         .hidden { display: none !important; }
-        .flex { display: flex; }
-        .inline-flex { display: inline-flex; }
-        .grid { display: grid; }
-        .flex-col { flex-direction: column; }
-        .flex-wrap { flex-wrap: wrap; }
-        .flex-1 { flex: 1 1 0%; }
-        .shrink-0 { flex-shrink: 0; }
-        .items-center { align-items: center; }
-        .items-stretch { align-items: stretch; }
-        .justify-center { justify-content: center; }
-        .justify-between { justify-content: space-between; }
-        .justify-end { justify-content: flex-end; }
-        .relative { position: relative; }
-        .absolute { position: absolute; }
-        .pointer-events-none { pointer-events: none; }
-        .pointer-events-auto { pointer-events: auto; }
-        .overflow-hidden { overflow: hidden; }
-        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .w-full { width: 100%; }
-        .w-fit { width: fit-content; }
-        .w-2 { width: 0.5rem; } .h-2 { height: 0.5rem; }
-        .w-2\.5 { width: 0.625rem; } .h-2\.5 { height: 0.625rem; }
-        .w-0\.5 { width: 0.125rem; } .h-0\.5 { height: 0.125rem; }
-        .w-3\.5 { width: 0.875rem; } .h-3\.5 { height: 0.875rem; }
-        .w-4 { width: 1rem; } .h-4 { height: 1rem; }
-        .w-6 { width: 1.5rem; } .h-6 { height: 1.5rem; }
-        .w-8 { width: 2rem; } .h-8 { height: 2rem; }
-        .w-9 { width: 2.25rem; } .h-9 { height: 2.25rem; }
-        .w-12 { width: 3rem; }
-        .w-14 { width: 3.5rem; }
-        .w-16 { width: 4rem; }
-        .max-w-xs { max-width: 20rem; }
-        .max-w-7xl { max-width: 80rem; margin-left: auto; margin-right: auto; }
-        .max-w-\[calc\(100\%-10\.5rem\)\] { max-width: calc(100% - 10.5rem); }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-        .top-3 { top: 0.75rem; } .top-14 { top: 3.5rem; }
-        .left-3 { left: 0.75rem; } .right-3 { right: 0.75rem; }
-        .bottom-3 { bottom: 0.75rem; } .left-1\/2 { left: 50%; }
-        .-translate-x-1\/2 { transform: translateX(-50%); }
-        .z-10 { z-index: 10; } .z-20 { z-index: 20; } .z-30 { z-index: 30; }
-
-        .gap-0\.5 { gap: 0.125rem; } .gap-1 { gap: 0.25rem; }
-        .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; } .gap-3 { gap: 0.75rem; }
-        .p-1 { padding: 0.25rem; } .p-2 { padding: 0.5rem; } .p-3 { padding: 0.75rem; }
-        .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
-        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
-        .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
-        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-        .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
-        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-        .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
-        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-        .pt-1\.5 { padding-top: 0.375rem; }
-        .ml-1 { margin-left: 0.25rem; } .ml-1\.5 { margin-left: 0.375rem; }
-        .ml-auto { margin-left: auto; }
-
-        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        @media (min-width: 640px) {
-            .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-            .sm\:inline { display: inline; }
-            .sm\:w-20 { width: 5rem; }
-            .sm\:ml-0 { margin-left: 0; }
-            .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
-            .sm\:py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-            .sm\:text-xs { font-size: 0.75rem; }
-            .sm\:gap-2 { gap: 0.5rem; }
+        /* Top-left HUD */
+        .hud-top-left {
+            pointer-events: none;
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 10;
         }
-
-        .font-mono { font-family: var(--font-mono); }
-        .text-\[10px\] { font-size: 10px; }
-        .text-\[11px\] { font-size: 11px; }
-        .text-xs { font-size: 0.75rem; line-height: 1rem; }
-        .text-right { text-align: right; }
-        .text-center { text-align: center; }
-        .font-medium { font-weight: 500; }
-        .font-semibold { font-weight: 600; }
-        .font-bold { font-weight: 700; }
-        .uppercase { text-transform: uppercase; }
-        .tracking-wide { letter-spacing: 0.025em; }
-
-        .rounded { border-radius: 0.25rem; }
-        .rounded-lg { border-radius: 0.5rem; }
-        .rounded-xl { border-radius: 0.75rem; }
-        .rounded-2xl { border-radius: 1rem; }
-        .rounded-full { border-radius: 9999px; }
-        .border { border: 1px solid var(--border-color); }
-        .border-t { border-top: 1px solid var(--border-subtle); }
-        .border-transparent { border-color: transparent; }
-
-        .backdrop-blur-sm { backdrop-filter: blur(4px); }
-        .backdrop-blur-md { backdrop-filter: blur(12px); }
-        .backdrop-blur-xl { backdrop-filter: blur(24px); }
-        .shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
-        .shadow-md { box-shadow: 0 4px 6px rgba(0, 0, 0, 0.18); }
-        .shadow-lg { box-shadow: 0 10px 15px rgba(0, 0, 0, 0.22); }
-        .shadow-xl { box-shadow: 0 20px 25px rgba(0, 0, 0, 0.25); }
-        .shadow-2xl { box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35); }
-        .opacity-0 { opacity: 0; } .opacity-100 { opacity: 1; }
-        .transition { transition: all 150ms ease; }
-        .transition-opacity { transition: opacity 200ms ease; }
-        .cursor-pointer { cursor: pointer; }
-        .accent-cyan-500 { accent-color: #06b6d4; }
-        .select-none { user-select: none; -webkit-user-select: none; }
-
-        /* Surface & Theme Colors */
-        main#canvasContainer { background: var(--bg-canvas); }
-        footer { background: var(--bg-surface); border-top-color: var(--border-subtle); }
-        #statusBadge, #cursorBadge, #nudgePad, #gridConfigBar {
+        .hud-row { display: flex; align-items: center; gap: 6px; }
+        .icon-round-btn {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
             background: var(--bg-panel);
-            border-color: var(--border-subtle);
-            color: var(--text-primary);
-        }
-        #toastMsg { background: var(--text-primary); color: var(--bg-body); }
-        #warningBanner {
-            background: rgba(255, 241, 242, 0.96);
-            border-color: #fda4af;
-            color: #9f1239;
-        }
-        html.dark #warningBanner {
-            background: rgba(76, 5, 25, 0.94);
-            border-color: rgba(244, 63, 94, 0.45);
-            color: #fecdd3;
-        }
-
-        /* Controls, Buttons & Inputs */
-        button {
+            border: 1px solid var(--border-main);
+            color: var(--text-main);
             cursor: pointer;
-            font-family: inherit;
-            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .icon-round-btn:hover { background: var(--bg-btn-hover); }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            font-size: 12px;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .dot-cyan { background: var(--accent-cyan); }
+        .dot-emerald { background: var(--accent-emerald); }
+        .dot-rose { background: var(--accent-rose); }
+        .line-x-swatch { width: 10px; height: 2px; background: var(--accent-violet); display: inline-block; }
+        .line-y-swatch { width: 2px; height: 10px; background: var(--accent-fuchsia); display: inline-block; }
+
+        .cursor-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            font-size: 11px;
+            color: var(--text-muted);
+            width: fit-content;
+        }
+
+        /* Warning & Toast */
+        .warning-banner {
+            pointer-events: none;
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            max-width: 260px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: rgba(136, 19, 55, 0.92);
+            border: 1px solid rgba(244, 63, 94, 0.5);
+            color: #ffe4e6;
+            font-size: 12px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .toast-msg {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            position: absolute;
+            top: 56px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: #18181b;
+            color: #fafafa;
+            border: 1px solid #3f3f46;
+            font-size: 12px;
+            font-weight: 500;
+            z-index: 30;
+            white-space: nowrap;
+        }
+        .toast-msg.visible { opacity: 1; }
+
+        /* Floating 1px Nudge D-Pad */
+        #nudgePad {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 8px;
+            border-radius: 16px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+            width: fit-content;
+        }
+        #nudgePad.overlay-bl {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 20;
+        }
+        .nudge-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .dpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 36px);
+            gap: 4px;
+        }
+        .dpad-btn {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
             background: var(--bg-btn);
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-main);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: transform 0.08s ease, background 0.12s ease;
         }
-        button:hover { background: var(--bg-btn-hover); }
-        button:disabled { opacity: 0.4; pointer-events: none; }
-        .active\:scale-95:active, .scale-95 { transform: scale(0.95); }
+        .dpad-btn:hover { background: var(--bg-btn-hover); }
+        .dpad-btn:active, .dpad-btn.pressed { transform: scale(0.92); background: var(--bg-btn-hover); }
+        .dpad-center {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: var(--bg-well);
+            border: 1px solid var(--border-subtle);
+            font-size: 10px;
+            color: var(--text-muted);
+        }
 
-        input[type="number"] {
+        /* Floating Grid Config Bar */
+        #gridConfigBar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 14px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+            font-size: 12px;
+        }
+        #gridConfigBar.overlay-br {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            max-width: calc(100% - 170px);
+            z-index: 20;
+        }
+
+        /* Footer Toolbar */
+        footer {
+            width: 100%;
+            background: var(--bg-footer);
+            border-top: 1px solid var(--border-main);
+            padding: 8px 12px;
+            z-index: 30;
+        }
+        .footer-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        footer.popout-vertical {
+            border-top: none;
+            border-radius: 14px;
+            border: 1px solid var(--border-main);
+            padding: 10px;
+        }
+        footer.popout-vertical .controls-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .group-well {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            background: var(--bg-well);
+            border: 1px solid var(--border-main);
+            border-radius: 12px;
+            padding: 4px 6px;
+        }
+        .action-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 9px;
+            border-radius: 9px;
+            border: 1px solid var(--border-main);
+            background: var(--bg-btn);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+        .btn:hover { background: var(--bg-btn-hover); }
+        .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+        .btn-target {
+            background: transparent;
+            border-color: transparent;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .btn-target:hover { color: var(--text-main); background: rgba(128,128,128,0.1); }
+        .btn-target.active-x { background: var(--accent-cyan-bg); color: var(--accent-cyan); border-color: var(--accent-cyan); }
+        .btn-target.active-y { background: var(--accent-emerald-bg); color: var(--accent-emerald); border-color: var(--accent-emerald); }
+        .btn-target.active-p { background: var(--accent-rose-bg); color: var(--accent-rose); border-color: var(--accent-rose); }
+        .btn-target.active-lx { background: var(--accent-violet-bg); color: var(--accent-violet); border-color: var(--accent-violet); }
+        .btn-target.active-ly { background: var(--accent-fuchsia-bg); color: var(--accent-fuchsia); border-color: var(--accent-fuchsia); }
+
+        .btn-step {
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            justify-content: center;
+            font-weight: 700;
+        }
+        .btn-accent {
+            background: var(--accent-cyan-bg);
+            color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+        .btn-danger:hover {
+            background: rgba(244, 63, 94, 0.18);
+            color: #fb7185;
+            border-color: rgba(244, 63, 94, 0.5);
+        }
+        .btn-icon { width: 30px; height: 30px; padding: 0; justify-content: center; }
+
+        .num-input {
+            width: 56px;
+            padding: 3px 6px;
+            text-align: center;
+            border-radius: 7px;
             background: var(--bg-input);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border: 1px solid var(--border-main);
+            font-size: 12px;
+            font-weight: 600;
         }
-        input[type="number"]:focus { outline: none; border-color: #06b6d4; }
+        .num-input.sm { width: 46px; }
+        .field-label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+        .slider { width: 72px; accent-color: var(--accent-cyan); cursor: pointer; }
+        .slider-val { width: 24px; text-align: right; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+        .check-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); cursor: pointer; margin-left: 4px; }
 
-        /* Control group pill containers & telemetry cards */
-        footer .rounded-xl.border,
-        footer .rounded-lg.border {
-            background: var(--bg-control);
-            border-color: var(--border-subtle);
+        /* Telemetry Readout Grid */
+        #statsRow {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 11px;
         }
-
-        /* Accent Color Helpers */
-        .bg-cyan-500\/20 { background: rgba(6, 182, 212, 0.2) !important; }
-        .bg-cyan-500\/15 { background: rgba(6, 182, 212, 0.15) !important; }
-        .bg-emerald-500\/20 { background: rgba(16, 185, 129, 0.2) !important; }
-        .bg-violet-500\/20 { background: rgba(139, 92, 246, 0.2) !important; }
-        .bg-fuchsia-500\/20 { background: rgba(217, 70, 239, 0.2) !important; }
-        .border-cyan-500\/40 { border-color: rgba(6, 182, 212, 0.45) !important; }
-        .border-cyan-500\/30 { border-color: rgba(6, 182, 212, 0.35) !important; }
-        .border-emerald-500\/40 { border-color: rgba(16, 185, 129, 0.45) !important; }
-        .border-violet-500\/40 { border-color: rgba(139, 92, 246, 0.45) !important; }
-        .border-fuchsia-500\/40 { border-color: rgba(217, 70, 239, 0.45) !important; }
-
-        .bg-cyan-500, .bg-cyan-400 { background: #06b6d4; }
-        .bg-emerald-500, .bg-emerald-400 { background: #10b981; }
-        .bg-violet-500, .bg-violet-400 { background: #8b5cf6; }
-        .bg-fuchsia-500, .bg-fuchsia-400 { background: #d946ef; }
-
-        .text-cyan-600, .text-cyan-700 { color: #0891b2; }
-        html.dark .dark\:text-cyan-300, html.dark .dark\:text-cyan-400 { color: #22d3ee; }
-        .text-emerald-600, .text-emerald-700 { color: #059669; }
-        html.dark .dark\:text-emerald-300, html.dark .dark\:text-emerald-400 { color: #34d399; }
-        .text-violet-600, .text-violet-700 { color: #7c3aed; }
-        html.dark .dark\:text-violet-300, html.dark .dark\:text-violet-400 { color: #a78bfa; }
-        .text-fuchsia-600, .text-fuchsia-700 { color: #c026d3; }
-        html.dark .dark\:text-fuchsia-300, html.dark .dark\:text-fuchsia-400 { color: #e879f9; }
-        .text-amber-600, .text-amber-700 { color: #d97706; }
-        html.dark .dark\:text-amber-200, html.dark .dark\:text-amber-300 { color: #fbbf24; }
-        .text-rose-500 { color: #f43f5e; }
-        .text-zinc-500, .text-zinc-600 { color: var(--text-secondary); }
-        .text-zinc-700, .text-zinc-800 { color: var(--text-primary); }
-
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        #statsRow.popout-stats {
+            grid-template-columns: 1fr;
+            border-top: none;
+            padding-top: 0;
+        }
+        @media (max-width: 720px) {
+            #statsRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .stat-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background: var(--bg-readout);
+            border: 1px solid var(--border-subtle);
+            overflow: hidden;
+            gap: 6px;
+        }
+        .stat-val { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .c-cyan { color: var(--accent-cyan); }
+        .c-emerald { color: var(--accent-emerald); }
+        .c-amber { color: var(--accent-amber); }
+        .c-violet { color: var(--accent-violet); }
+        .c-rose { color: var(--accent-rose); }
+        .c-muted { color: var(--text-muted); }
     </style>
 </head>
-<body class="flex flex-col h-[100dvh] bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased transition-colors duration-150">
-
+<body>
+<div class="app-shell">
     <!-- Main Interactive Plotting Canvas Container -->
-    <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden bg-white dark:bg-zinc-950 transition-colors duration-150">
+    <main id="canvasContainer">
         <canvas id="plotCanvas"></canvas>
 
         <!-- Top-Left Live Status & Cursor Telemetry HUD -->
-        <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5 z-10">
-            <div class="flex items-center gap-1.5">
-                <button id="btnHudFullscreen" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen"
-                    class="pointer-events-auto flex items-center justify-center w-8 h-8 rounded-full bg-white/90 dark:bg-zinc-900/85 hover:bg-zinc-100 dark:hover:bg-zinc-800 backdrop-blur-md border border-zinc-200 dark:border-zinc-800/90 shadow-md text-zinc-700 dark:text-zinc-200 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="hud-top-left">
+            <div class="hud-row">
+                <button id="btnHudFullscreen" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen" class="icon-round-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
                     </svg>
                 </button>
-                <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 dark:bg-zinc-900/85 backdrop-blur-md border border-zinc-200 dark:border-zinc-800/90 shadow-md text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                    <span id="statusDot" class="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400 animate-pulse"></span>
+                <div id="statusBadge" class="status-badge">
+                    <span id="statusDot" class="dot dot-cyan"></span>
                     <span id="statusText">Click or tap anywhere to place Point X</span>
                 </div>
             </div>
 
-            <!-- Live Cursor Physical Coordinate Readout -->
-            <div id="cursorBadge" class="hidden items-center gap-2 px-2.5 py-1 rounded-lg bg-white/85 dark:bg-zinc-900/75 backdrop-blur-sm border border-zinc-200/80 dark:border-zinc-800/70 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 w-fit shadow-sm">
+            <div id="cursorBadge" class="cursor-badge mono hidden">
                 <span>Cursor:</span>
-                <span id="cursorCoords" class="text-zinc-800 dark:text-zinc-200">—, —</span>
+                <span id="cursorCoords">—, —</span>
             </div>
         </div>
 
         <!-- Edge Case Warning Toast (Zoom <= 1) -->
-        <div id="warningBanner" class="hidden pointer-events-none absolute top-3 right-3 max-w-xs px-3 py-2 rounded-xl bg-rose-50/95 dark:bg-rose-950/90 backdrop-blur-md border border-rose-300 dark:border-rose-500/40 shadow-xl text-xs text-rose-800 dark:text-rose-200 z-20 flex items-center gap-2">
-            <svg class="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg>
+        <div id="warningBanner" class="warning-banner hidden">
             <span id="warningText">Zoom must be greater than 1.</span>
         </div>
 
         <!-- Temporary Feedback Toast -->
-        <div id="toastMsg" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-14 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-zinc-900/90 dark:bg-zinc-100/90 text-white dark:text-zinc-900 text-xs font-medium shadow-lg z-30"></div>
+        <div id="toastMsg" class="toast-msg"></div>
 
         <!-- Bottom-Left Floating 1px Nudge D-Pad Overlay -->
-        <div id="nudgePad" class="absolute bottom-3 left-3 z-20 flex flex-col items-center gap-1.5 p-2 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 shadow-xl select-none">
-            <div class="text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                1px Nudge: <span id="nudgeTargetLabel" class="text-cyan-600 dark:text-cyan-400">X</span>
+        <div id="nudgePad" class="overlay-bl">
+            <div class="nudge-title">
+                1px Nudge: <span id="nudgeTargetLabel" class="c-cyan">X</span>
             </div>
-            <div class="grid grid-cols-3 gap-1">
+            <div class="dpad-grid">
                 <div></div>
-                <button id="btnNudgeUp" type="button" title="Move Up 1px (ArrowUp)" aria-label="Move Up 1 pixel"
-                    class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-800 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7"/></svg>
+                <button id="btnNudgeUp" type="button" title="Move Up 1px (ArrowUp)" aria-label="Move Up 1 pixel" class="dpad-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7"/></svg>
                 </button>
                 <div></div>
 
-                <button id="btnNudgeLeft" type="button" title="Move Left 1px (ArrowLeft)" aria-label="Move Left 1 pixel"
-                    class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-800 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+                <button id="btnNudgeLeft" type="button" title="Move Left 1px (ArrowLeft)" aria-label="Move Left 1 pixel" class="dpad-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
                 </button>
-                <div class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-200/50 dark:bg-zinc-950/60 border border-zinc-300/60 dark:border-zinc-800/80 text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
-                    1px
-                </div>
-                <button id="btnNudgeRight" type="button" title="Move Right 1px (ArrowRight)" aria-label="Move Right 1 pixel"
-                    class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-800 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+                <div class="dpad-center mono">1px</div>
+                <button id="btnNudgeRight" type="button" title="Move Right 1px (ArrowRight)" aria-label="Move Right 1 pixel" class="dpad-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
                 </button>
 
                 <div></div>
-                <button id="btnNudgeDown" type="button" title="Move Down 1px (ArrowDown)" aria-label="Move Down 1 pixel"
-                    class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 text-zinc-800 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+                <button id="btnNudgeDown" type="button" title="Move Down 1px (ArrowDown)" aria-label="Move Down 1 pixel" class="dpad-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
                 <div></div>
             </div>
         </div>
 
-        <!-- Floating Background Grid & X/Y Axes Overlay Bar (Positioned bottom-right inside canvas container so it never overlaps the bottom-left D-pad or changes canvas size) -->
-        <div id="gridConfigBar" class="hidden absolute bottom-3 right-3 max-w-[calc(100%-10.5rem)] z-20 flex flex-wrap items-center justify-end gap-2 px-3 py-2 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 shadow-xl text-xs">
-            <div class="flex items-center gap-1.5">
-                <label for="gridStepX" class="font-medium text-zinc-500 dark:text-zinc-400">X-Step:</label>
-                <input id="gridStepX" type="number" min="2" max="2000" step="1" value="50" inputmode="numeric"
-                    class="w-14 px-1.5 py-1 text-center font-mono font-semibold rounded-lg bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-cyan-500" />
+        <!-- Floating Background Grid & X/Y Axes Overlay Bar -->
+        <div id="gridConfigBar" class="overlay-br hidden">
+            <div style="display:flex;align-items:center;gap:5px;">
+                <label for="gridStepX" class="field-label">X-Step:</label>
+                <input id="gridStepX" type="number" min="2" max="2000" step="1" value="50" inputmode="numeric" class="num-input sm mono" />
             </div>
-
-            <div class="flex items-center gap-1.5">
-                <label for="gridStepY" class="font-medium text-zinc-500 dark:text-zinc-400">Y-Step:</label>
-                <input id="gridStepY" type="number" min="2" max="2000" step="1" value="50" inputmode="numeric"
-                    class="w-14 px-1.5 py-1 text-center font-mono font-semibold rounded-lg bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-cyan-500" />
+            <div style="display:flex;align-items:center;gap:5px;">
+                <label for="gridStepY" class="field-label">Y-Step:</label>
+                <input id="gridStepY" type="number" min="2" max="2000" step="1" value="50" inputmode="numeric" class="num-input sm mono" />
             </div>
-
-            <button id="btnToggleAxes" type="button"
-                class="px-2.5 py-1 rounded-lg font-medium bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition">
-                X/Y Axes: On
-            </button>
-
-            <button id="btnGridOrigin" type="button"
-                class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">
-                Origin: Center
-            </button>
-
-            <div class="flex items-center gap-1.5" title="0 = subtle original grid color, 100 = reversed/high-contrast color">
-                <label for="gridGraySlider" class="font-medium text-zinc-500 dark:text-zinc-400">Grid:</label>
-                <input id="gridGraySlider" type="range" min="0" max="100" step="1" value="0"
-                    aria-label="Gridlines color slider"
-                    class="w-16 accent-cyan-500 cursor-pointer" />
-                <span id="gridGrayValue" class="w-6 text-right font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">0</span>
+            <button id="btnToggleAxes" type="button" class="btn btn-accent">X/Y Axes: On</button>
+            <button id="btnGridOrigin" type="button" class="btn">Origin: Center</button>
+            <div style="display:flex;align-items:center;gap:5px;" title="0 = subtle original grid color, 100 = reversed/high-contrast color">
+                <label for="gridGraySlider" class="field-label">Grid:</label>
+                <input id="gridGraySlider" type="range" min="0" max="100" step="1" value="0" aria-label="Gridlines color slider" class="slider" />
+                <span id="gridGrayValue" class="slider-val mono">0</span>
             </div>
         </div>
     </main>
 
-    <!-- Fixed Mobile-Friendly Bottom Footer Toolbar -->
-    <footer class="w-full bg-zinc-100/95 dark:bg-zinc-900/95 backdrop-blur-xl border-t border-zinc-200 dark:border-zinc-800 px-2.5 py-2 sm:px-5 sm:py-2.5 z-30 shadow-2xl transition-colors duration-150">
-        <div class="max-w-7xl mx-auto flex flex-col gap-2">
-
-            <!-- Top Row: Interactive Tools -->
-            <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-
-                <!-- Active Target Selector Buttons (Set X / Set Y / X-Line / Y-Line) -->
-                <div class="flex flex-wrap items-center bg-zinc-200/80 dark:bg-zinc-950 p-1 rounded-xl border border-zinc-300 dark:border-zinc-800 gap-0.5">
-                    <button id="btnSelectX" type="button" title="Set X before zooming in"
-                        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 shadow-sm">
-                        <span class="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400"></span>
+    <!-- Bottom Footer Toolbar -->
+    <footer>
+        <div class="footer-inner">
+            <div class="controls-row">
+                <!-- Active Target Selector Buttons -->
+                <div class="group-well">
+                    <button id="btnSelectX" type="button" title="Zoomed Out" class="btn btn-target active-x">
+                        <span class="dot dot-cyan"></span>
                         <span>Set X</span>
                     </button>
-                    <button id="btnSelectY" type="button" title="Set Y (when zoomed in)"
-                        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-transparent">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
+                    <button id="btnSelectY" type="button" title="Zoomed In" class="btn btn-target">
+                        <span class="dot dot-emerald"></span>
                         <span>Set Y</span>
                     </button>
-                    <button id="btnSelectLineX" type="button" title="Add or select horizontal X-axis reference line (y = const)"
-                        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-transparent">
-                        <span class="w-2.5 h-0.5 bg-violet-500 dark:bg-violet-400"></span>
+                    <button id="btnSelectP" type="button" title="Place a standalone reference point (P)" class="btn btn-target">
+                        <span class="dot dot-rose"></span>
+                        <span id="labelSelectP">+ Point P</span>
+                    </button>
+                    <button id="btnSelectLineX" type="button" title="Add or select horizontal X-axis reference line (y = const)" class="btn btn-target">
+                        <span class="line-x-swatch"></span>
                         <span id="labelSelectLineX">+ X-Line</span>
                     </button>
-                    <button id="btnSelectLineY" type="button" title="Add or select vertical Y-axis reference line (x = const)"
-                        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-transparent">
-                        <span class="w-0.5 h-2.5 bg-fuchsia-500 dark:bg-fuchsia-400"></span>
+                    <button id="btnSelectLineY" type="button" title="Add or select vertical Y-axis reference line (x = const)" class="btn btn-target">
+                        <span class="line-y-swatch"></span>
                         <span id="labelSelectLineY">+ Y-Line</span>
                     </button>
                 </div>
 
-                <!-- Zoom Factor Control (Default = 8, supports decimals like 7.999) -->
-                <div class="flex items-center gap-1 bg-zinc-200/80 dark:bg-zinc-950 px-2 py-1 rounded-xl border border-zinc-300 dark:border-zinc-800">
-                    <label for="zoomInput" class="text-xs font-medium text-zinc-600 dark:text-zinc-400 select-none">Zoom:</label>
-                    <button id="btnZoomDec" type="button" title="Decrease Zoom by 0.1" aria-label="Decrease Zoom"
-                        class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs transition">
-                        −
-                    </button>
-                    <input id="zoomInput" type="number" step="any" value="8" inputmode="decimal"
-                        class="w-16 px-1.5 py-0.5 text-center font-mono text-xs font-semibold rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-cyan-500" />
-                    <button id="btnZoomInc" type="button" title="Increase Zoom by 0.1" aria-label="Increase Zoom"
-                        class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs transition">
-                        +
-                    </button>
+                <!-- Zoom Factor Control -->
+                <div class="group-well">
+                    <label for="zoomInput" class="field-label">Zoom:</label>
+                    <button id="btnZoomDec" type="button" title="Decrease Zoom by 0.1" aria-label="Decrease Zoom" class="btn btn-step">−</button>
+                    <input id="zoomInput" type="number" step="any" value="8" inputmode="decimal" class="num-input mono" />
+                    <button id="btnZoomInc" type="button" title="Increase Zoom by 0.1" aria-label="Increase Zoom" class="btn btn-step">+</button>
                 </div>
 
-                <!-- Pixel Size Control (Stepper with - / + and odd positive integer input, default = 1, plus Circle toggle) -->
-                <div class="flex items-center gap-1.5 bg-zinc-200/80 dark:bg-zinc-950 px-2 py-1 rounded-xl border border-zinc-300 dark:border-zinc-800">
-                    <label for="pixelSizeInput" class="text-xs font-medium text-zinc-600 dark:text-zinc-400 select-none">Px:</label>
-                    <button id="btnPxDec" type="button" title="Decrease Pixel Size by 2 (odd numbers only)" aria-label="Decrease Pixel Size"
-                        class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs transition">
-                        −
-                    </button>
-                    <input id="pixelSizeInput" type="number" min="1" step="2" value="1" inputmode="numeric"
-                        class="w-12 px-1.5 py-0.5 text-center font-mono text-xs font-semibold rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-cyan-500" />
-                    <button id="btnPxInc" type="button" title="Increase Pixel Size by 2 (odd numbers only)" aria-label="Increase Pixel Size"
-                        class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs transition">
-                        +
-                    </button>
-                    <label class="flex items-center gap-1 ml-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 cursor-pointer select-none" title="Draw markers as circles instead of squares">
-                        <input id="chkCircleShape" type="checkbox" class="w-3.5 h-3.5 rounded accent-cyan-500 cursor-pointer" />
+                <!-- Pixel Size Control (Odd integers only: 1, 3, 5, ...) + Circle toggle -->
+                <div class="group-well">
+                    <label for="pixelSizeInput" class="field-label">Px:</label>
+                    <button id="btnPxDec" type="button" title="Decrease Pixel Size by 2 (odd numbers only)" aria-label="Decrease Pixel Size" class="btn btn-step">−</button>
+                    <input id="pixelSizeInput" type="number" min="1" step="2" value="1" inputmode="numeric" class="num-input sm mono" />
+                    <button id="btnPxInc" type="button" title="Increase Pixel Size by 2 (odd numbers only)" aria-label="Increase Pixel Size" class="btn btn-step">+</button>
+                    <label class="check-label" title="Draw markers as circles instead of squares">
+                        <input id="chkCircleShape" type="checkbox" />
                         <span>Circle</span>
                     </label>
                 </div>
 
-                <!-- Background Grayness Slider (0 = original theme color, 100 = reversed color) -->
-                <div class="flex items-center gap-1.5 bg-zinc-200/80 dark:bg-zinc-950 px-2.5 py-1 rounded-xl border border-zinc-300 dark:border-zinc-800" title="0 = original theme background, 100 = reversed color">
-                    <label for="bgGraySlider" class="text-xs font-medium text-zinc-600 dark:text-zinc-400 select-none">BG:</label>
-                    <input id="bgGraySlider" type="range" min="0" max="100" step="1" value="0"
-                        aria-label="Background grayness slider"
-                        class="w-16 sm:w-20 accent-cyan-500 cursor-pointer" />
-                    <span id="bgGrayValue" class="w-6 text-right font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">0</span>
+                <!-- Background Grayness Slider -->
+                <div class="group-well" title="0 = original theme background, 100 = reversed color">
+                    <label for="bgGraySlider" class="field-label">BG:</label>
+                    <input id="bgGraySlider" type="range" min="0" max="100" step="1" value="0" aria-label="Background grayness slider" class="slider" />
+                    <span id="bgGrayValue" class="slider-val mono">0</span>
                 </div>
 
                 <!-- Display Toggles & History Actions -->
-                <div class="flex flex-wrap items-center gap-1.5 ml-auto sm:ml-0">
-                    <button id="btnToggleGrid" type="button" title="Toggle Background Grid & X/Y Axes"
-                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-zinc-800/90 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700/80 transition">
-                        <span>Grid: Off</span>
-                    </button>
-
-                    <button id="btnToggleGuides" type="button" title="Toggle connecting line & labels"
-                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-zinc-800/90 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700/80 transition">
-                        <span>Guides: On</span>
-                    </button>
-
-                    <button id="btnThemeToggle" type="button" title="Switch Dark / Light Mode"
-                        class="flex items-center justify-center w-8 h-8 rounded-xl bg-white dark:bg-zinc-800/90 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-amber-300 border border-zinc-300 dark:border-zinc-700/80 transition"
-                        aria-label="Toggle Light or Dark Theme">
-                        <!-- Sun Icon (shown in dark mode) -->
-                        <svg id="iconSun" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="action-group">
+                    <button id="btnToggleGrid" type="button" title="Toggle Background Grid & X/Y Axes" class="btn"><span>Grid: Off</span></button>
+                    <button id="btnToggleGuides" type="button" title="Toggle connecting line & labels" class="btn"><span>Guides: On</span></button>
+                    <button id="btnToggleXY" type="button" title="Hide or show X and Y points (keeps Z visible)" class="btn"><span>XY: On</span></button>
+                    <button id="btnToggleZ" type="button" title="Hide or show computed Point Z" class="btn"><span>Z: On</span></button>
+                    <button id="btnToggleP" type="button" title="Hide or show standalone Point P" class="btn"><span>P: On</span></button>
+                    <button id="btnToggleLines" type="button" title="Hide or show X-Line and Y-Line" class="btn"><span>Lines: On</span></button>
+                    <button id="btnThemeToggle" type="button" title="Switch Dark / Light Mode" aria-label="Toggle Light or Dark Theme" class="btn btn-icon">
+                        <svg id="iconSun" width="16" height="16" fill="none" stroke="#fbbf24" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
                         </svg>
-                        <!-- Moon Icon (shown in light mode) -->
-                        <svg id="iconMoon" class="hidden w-4 h-4 text-zinc-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg id="iconMoon" class="hidden" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
                         </svg>
                     </button>
-
-                    <button id="btnUndo" type="button" disabled title="Undo last placement (or Right-Click on canvas)"
-                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-zinc-800/90 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700/80 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
-                        </svg>
-                        <span>Undo</span>
-                    </button>
-
-                    <button id="btnReset" type="button" title="Clear all points"
-                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-zinc-900 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-zinc-700 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-300 border border-zinc-300 dark:border-zinc-800 hover:border-rose-400 dark:hover:border-rose-500/40 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                        </svg>
-                        <span class="hidden sm:inline">Clear</span>
-                    </button>
-
-                    <button id="btnFullscreen" type="button" title="Toggle Browser Fullscreen for Canvas Window"
-                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-zinc-800/90 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700/80 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-                        </svg>
-                        <span id="labelFullscreen" class="hidden sm:inline">Fullscreen</span>
-                    </button>
-
-                    <button id="btnPopOut" type="button" title="Pop out controls into a separate window"
-                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                        </svg>
-                        <span id="labelPopOut">Pop Out</span>
-                    </button>
+                    <button id="btnUndo" type="button" disabled title="Undo last placement (or Right-Click on canvas)" class="btn"><span>Undo</span></button>
+                    <button id="btnReset" type="button" title="Clear all points" class="btn btn-danger"><span>Clear</span></button>
+                    <button id="btnFullscreen" type="button" title="Toggle Browser Fullscreen for Canvas Window" class="btn"><span id="labelFullscreen">Fullscreen</span></button>
+                    <button id="btnPopOut" type="button" title="Pop out controls into a separate window" class="btn btn-accent"><span id="labelPopOut">Pop Out</span></button>
                 </div>
             </div>
 
-            <!-- Bottom Row: Compact Coordinate & Distance Telemetry Readout -->
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 pt-1.5 border-t border-zinc-200 dark:border-zinc-800/80 font-mono text-[11px] sm:text-xs">
-                <!-- Point X -->
-                <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/60">
-                    <span class="text-cyan-600 dark:text-cyan-400 font-semibold">X</span>
-                    <span id="readoutX" class="text-zinc-700 dark:text-zinc-300 truncate ml-1.5">—</span>
-                </div>
-
-                <!-- Point Y -->
-                <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/60">
-                    <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Y</span>
-                    <span id="readoutY" class="text-zinc-700 dark:text-zinc-300 truncate ml-1.5">—</span>
-                </div>
-
-                <!-- Point Z -->
-                <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/60">
-                    <span class="text-amber-600 dark:text-amber-400 font-semibold">Z</span>
-                    <span id="readoutZ" class="text-amber-700 dark:text-amber-200 truncate ml-1.5">—</span>
-                </div>
-
-                <!-- Distance |XY| -->
-                <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/60">
-                    <span class="text-zinc-500 dark:text-zinc-400">|XY|</span>
-                    <span id="readoutDistXY" class="text-zinc-800 dark:text-zinc-200 truncate ml-1.5">—</span>
-                </div>
-
-                <!-- Distance |YZ| -->
-                <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/60" title="|YZ| = |XY| / (Zoom - 1)">
-                    <span class="text-zinc-500 dark:text-zinc-400">|YZ|</span>
-                    <span id="readoutDistYZ" class="text-amber-600 dark:text-amber-300 font-medium truncate ml-1.5">—</span>
-                </div>
-
-                <!-- Reference Lines Readout (X-Line y & Y-Line x) -->
-                <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/60" title="Horizontal X-Line (y) & Vertical Y-Line (x)">
-                    <span class="text-violet-600 dark:text-violet-400 font-semibold">L</span>
-                    <span id="readoutLines" class="text-zinc-700 dark:text-zinc-300 truncate ml-1.5">—</span>
-                </div>
+            <!-- Coordinate & Distance Telemetry Readout -->
+            <div id="statsRow" class="mono">
+                <div class="stat-box"><span class="c-cyan" style="font-weight:700;">X</span><span id="readoutX" class="stat-val">—</span></div>
+                <div class="stat-box"><span class="c-emerald" style="font-weight:700;">Y</span><span id="readoutY" class="stat-val">—</span></div>
+                <div class="stat-box"><span class="c-amber" style="font-weight:700;">Z</span><span id="readoutZ" class="stat-val c-amber">—</span></div>
+                <div class="stat-box"><span class="c-muted">|XY|</span><span id="readoutDistXY" class="stat-val">—</span></div>
+                <div class="stat-box" title="|YZ| = |XY| / (Zoom - 1)"><span class="c-muted">|YZ|</span><span id="readoutDistYZ" class="stat-val c-amber">—</span></div>
+                <div class="stat-box" title="Horizontal X-Line (y) & Vertical Y-Line (x)"><span class="c-violet" style="font-weight:700;">L</span><span id="readoutLines" class="stat-val">—</span></div>
+                <div class="stat-box" title="Standalone reference point P"><span class="c-rose" style="font-weight:700;">P</span><span id="readoutP" class="stat-val">—</span></div>
             </div>
-
         </div>
     </footer>
+</div>
 
-    <script>
-        /**
-         * Zoom Center Finder (Collinear Point Plotter X, Y, Z)
-         * True 1:1 physical device pixel plotting engine.
-         * Computes Z = Y + (Y - X) / (Zoom - 1) so |YZ| = |XY| / (Zoom - 1).
-         */
-        (() => {
-            // --- DOM References ---
-            const htmlEl = document.documentElement;
-            const canvasContainer = document.getElementById('canvasContainer');
-            const canvas = document.getElementById('plotCanvas');
-            const ctx = canvas.getContext('2d');
+<script>
+(() => {
+    const htmlEl = document.documentElement;
+    const canvasContainer = document.getElementById('canvasContainer');
+    const canvas = document.getElementById('plotCanvas');
+    const ctx = canvas.getContext('2d');
 
-            const statusDot = document.getElementById('statusDot');
-            const statusText = document.getElementById('statusText');
-            const cursorBadge = document.getElementById('cursorBadge');
-            const cursorCoords = document.getElementById('cursorCoords');
-            const warningBanner = document.getElementById('warningBanner');
-            const warningText = document.getElementById('warningText');
-            const toastMsg = document.getElementById('toastMsg');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const cursorBadge = document.getElementById('cursorBadge');
+    const cursorCoords = document.getElementById('cursorCoords');
+    const warningBanner = document.getElementById('warningBanner');
+    const warningText = document.getElementById('warningText');
+    const toastMsg = document.getElementById('toastMsg');
 
-            const nudgeTargetLabel = document.getElementById('nudgeTargetLabel');
-            const btnNudgeUp = document.getElementById('btnNudgeUp');
-            const btnNudgeDown = document.getElementById('btnNudgeDown');
-            const btnNudgeLeft = document.getElementById('btnNudgeLeft');
-            const btnNudgeRight = document.getElementById('btnNudgeRight');
+    const nudgeTargetLabel = document.getElementById('nudgeTargetLabel');
+    const btnNudgeUp = document.getElementById('btnNudgeUp');
+    const btnNudgeDown = document.getElementById('btnNudgeDown');
+    const btnNudgeLeft = document.getElementById('btnNudgeLeft');
+    const btnNudgeRight = document.getElementById('btnNudgeRight');
 
-            const btnSelectX = document.getElementById('btnSelectX');
-            const btnSelectY = document.getElementById('btnSelectY');
-            const btnSelectLineX = document.getElementById('btnSelectLineX');
-            const labelSelectLineX = document.getElementById('labelSelectLineX');
-            const btnSelectLineY = document.getElementById('btnSelectLineY');
-            const labelSelectLineY = document.getElementById('labelSelectLineY');
+    const btnSelectX = document.getElementById('btnSelectX');
+    const btnSelectY = document.getElementById('btnSelectY');
+    const btnSelectP = document.getElementById('btnSelectP');
+    const labelSelectP = document.getElementById('labelSelectP');
+    const btnSelectLineX = document.getElementById('btnSelectLineX');
+    const labelSelectLineX = document.getElementById('labelSelectLineX');
+    const btnSelectLineY = document.getElementById('btnSelectLineY');
+    const labelSelectLineY = document.getElementById('labelSelectLineY');
 
-            const zoomInput = document.getElementById('zoomInput');
-            const btnZoomDec = document.getElementById('btnZoomDec');
-            const btnZoomInc = document.getElementById('btnZoomInc');
+    const zoomInput = document.getElementById('zoomInput');
+    const btnZoomDec = document.getElementById('btnZoomDec');
+    const btnZoomInc = document.getElementById('btnZoomInc');
 
-            const pixelSizeInput = document.getElementById('pixelSizeInput');
-            const btnPxDec = document.getElementById('btnPxDec');
-            const btnPxInc = document.getElementById('btnPxInc');
-            const chkCircleShape = document.getElementById('chkCircleShape');
+    const pixelSizeInput = document.getElementById('pixelSizeInput');
+    const btnPxDec = document.getElementById('btnPxDec');
+    const btnPxInc = document.getElementById('btnPxInc');
+    const chkCircleShape = document.getElementById('chkCircleShape');
 
-            const bgGraySlider = document.getElementById('bgGraySlider');
-            const bgGrayValue = document.getElementById('bgGrayValue');
+    const bgGraySlider = document.getElementById('bgGraySlider');
+    const bgGrayValue = document.getElementById('bgGrayValue');
 
-            const btnToggleGrid = document.getElementById('btnToggleGrid');
-            const gridConfigBar = document.getElementById('gridConfigBar');
-            const gridStepXInput = document.getElementById('gridStepX');
-            const gridStepYInput = document.getElementById('gridStepY');
-            const btnToggleAxes = document.getElementById('btnToggleAxes');
-            const btnGridOrigin = document.getElementById('btnGridOrigin');
-            const gridGraySlider = document.getElementById('gridGraySlider');
-            const gridGrayValue = document.getElementById('gridGrayValue');
+    const btnToggleGrid = document.getElementById('btnToggleGrid');
+    const gridConfigBar = document.getElementById('gridConfigBar');
+    const gridStepXInput = document.getElementById('gridStepX');
+    const gridStepYInput = document.getElementById('gridStepY');
+    const btnToggleAxes = document.getElementById('btnToggleAxes');
+    const btnGridOrigin = document.getElementById('btnGridOrigin');
+    const gridGraySlider = document.getElementById('gridGraySlider');
+    const gridGrayValue = document.getElementById('gridGrayValue');
 
-            const btnToggleGuides = document.getElementById('btnToggleGuides');
-            const btnThemeToggle = document.getElementById('btnThemeToggle');
-            const iconSun = document.getElementById('iconSun');
-            const iconMoon = document.getElementById('iconMoon');
-            const btnUndo = document.getElementById('btnUndo');
-            const btnReset = document.getElementById('btnReset');
-            const btnFullscreen = document.getElementById('btnFullscreen');
-            const btnHudFullscreen = document.getElementById('btnHudFullscreen');
-            const labelFullscreen = document.getElementById('labelFullscreen');
-            const btnPopOut = document.getElementById('btnPopOut');
-            const labelPopOut = document.getElementById('labelPopOut');
-            const footerEl = document.querySelector('footer');
-            const nudgePadEl = document.getElementById('nudgePad');
-            const gridConfigBarEl = document.getElementById('gridConfigBar');
+    const btnToggleGuides = document.getElementById('btnToggleGuides');
+    const btnToggleXY = document.getElementById('btnToggleXY');
+    const btnToggleZ = document.getElementById('btnToggleZ');
+    const btnToggleP = document.getElementById('btnToggleP');
+    const btnToggleLines = document.getElementById('btnToggleLines');
+    const btnThemeToggle = document.getElementById('btnThemeToggle');
+    const iconSun = document.getElementById('iconSun');
+    const iconMoon = document.getElementById('iconMoon');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnReset = document.getElementById('btnReset');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const btnHudFullscreen = document.getElementById('btnHudFullscreen');
+    const labelFullscreen = document.getElementById('labelFullscreen');
+    const btnPopOut = document.getElementById('btnPopOut');
+    const labelPopOut = document.getElementById('labelPopOut');
 
-            let controlsWindow = null;
+    const footerEl = document.querySelector('footer');
+    const nudgePadEl = document.getElementById('nudgePad');
+    const statsRowEl = document.getElementById('statsRow');
 
-            const readoutX = document.getElementById('readoutX');
-            const readoutY = document.getElementById('readoutY');
-            const readoutZ = document.getElementById('readoutZ');
-            const readoutDistXY = document.getElementById('readoutDistXY');
-            const readoutDistYZ = document.getElementById('readoutDistYZ');
-            const readoutLines = document.getElementById('readoutLines');
+    const readoutX = document.getElementById('readoutX');
+    const readoutY = document.getElementById('readoutY');
+    const readoutZ = document.getElementById('readoutZ');
+    const readoutDistXY = document.getElementById('readoutDistXY');
+    const readoutDistYZ = document.getElementById('readoutDistYZ');
+    const readoutLines = document.getElementById('readoutLines');
+    const readoutP = document.getElementById('readoutP');
 
-            // --- Application State ---
-            // All coordinates are stored in exact physical device pixels (1:1 backing store)
-            const state = {
-                pointX: null,            // { x: number, y: number } | null
-                pointY: null,            // { x: number, y: number } | null
-                lineX: null,             // number | null (y-coordinate of horizontal line parallel to X-axis)
-                lineY: null,             // number | null (x-coordinate of vertical line parallel to Y-axis)
-                activeTarget: 'X',       // 'X' | 'Y' | 'LINE_X' | 'LINE_Y'
-                initialSetupDone: false, // True once 1st->X and 2nd->Y initial sequence completes
-                zoom: 8,                 // Default Zoom = 8
-                pixelSize: 1,            // Odd positive integer side/diameter (1, 3, 5, ...), default = 1
-                isCircle: false,         // False = square, True = circle
-                isDark: true,            // Theme flag
-                bgGray: 0,               // 0 = original theme color, 100 = reversed color
-                gridGray: 0,             // 0 = original grid color, 100 = reversed color
-                showGrid: false,         // Background grid visibility
-                showAxes: true,          // Main X/Y axes visibility when grid is active
-                gridOrigin: 'center',    // 'center' | 'topleft'
-                gridStepX: 50,           // Horizontal grid spacing in physical pixels
-                gridStepY: 50,           // Vertical grid spacing in physical pixels
-                showGuides: true,        // Connecting line & offset point labels
-                history: [],             // Undo stack
-                hoverPos: null,          // { x: number, y: number } | null
-                dpr: window.devicePixelRatio || 1,
-                physWidth: 0,
-                physHeight: 0
-            };
+    let controlsWindow = null;
+    let toastTimeout = null;
 
-            let toastTimeout = null;
+    const state = {
+        pointX: null,
+        pointY: null,
+        pointP: null,
+        lineX: null,
+        lineY: null,
+        activeTarget: 'X',
+        initialSetupDone: false,
+        zoom: 8,
+        pixelSize: 1,
+        isCircle: false,
+        isDark: true,
+        bgGray: 0,
+        gridGray: 0,
+        showGrid: false,
+        showAxes: true,
+        gridOrigin: 'center',
+        gridStepX: 50,
+        gridStepY: 50,
+        showGuides: true,
+        showXY: true,
+        showZ: true,
+        showP: true,
+        showLines: true,
+        history: [],
+        hoverPos: null,
+        dpr: window.devicePixelRatio || 1,
+        physWidth: 0,
+        physHeight: 0
+    };
 
-            // --- Feedback Toast ---
-            function showToast(message) {
-                toastMsg.textContent = message;
-                toastMsg.classList.remove('opacity-0');
-                toastMsg.classList.add('opacity-100');
-                clearTimeout(toastTimeout);
-                toastTimeout = setTimeout(() => {
-                    toastMsg.classList.remove('opacity-100');
-                    toastMsg.classList.add('opacity-0');
-                }, 1400);
+    function showToast(message) {
+        toastMsg.textContent = message;
+        toastMsg.classList.add('visible');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toastMsg.classList.remove('visible'), 1400);
+    }
+
+    function pushHistory() {
+        state.history.push({
+            pointX: state.pointX ? { ...state.pointX } : null,
+            pointY: state.pointY ? { ...state.pointY } : null,
+            pointP: state.pointP ? { ...state.pointP } : null,
+            lineX: state.lineX,
+            lineY: state.lineY,
+            activeTarget: state.activeTarget,
+            initialSetupDone: state.initialSetupDone
+        });
+        if (state.history.length > 200) state.history.shift();
+    }
+
+    function undoLastAction() {
+        if (!state.history.length) return;
+        const prev = state.history.pop();
+        state.pointX = prev.pointX;
+        state.pointY = prev.pointY;
+        state.pointP = prev.pointP;
+        state.lineX = prev.lineX;
+        state.lineY = prev.lineY;
+        state.activeTarget = prev.activeTarget;
+        state.initialSetupDone = prev.initialSetupDone;
+        updateUI();
+        render();
+        showToast('Undid last action');
+    }
+
+    function resetAll() {
+        if (!state.pointX && !state.pointY && !state.pointP && state.lineX === null && state.lineY === null) return;
+        pushHistory();
+        state.pointX = null;
+        state.pointY = null;
+        state.pointP = null;
+        state.lineX = null;
+        state.lineY = null;
+        state.activeTarget = 'X';
+        state.initialSetupDone = false;
+        updateUI();
+        render();
+        showToast('Canvas cleared');
+    }
+
+    function computeGeometry() {
+        if (!state.pointX || !state.pointY) {
+            return { pointZ: null, distXY: null, distYZ: null, validZoom: state.zoom > 1 };
+        }
+        const dx = state.pointY.x - state.pointX.x;
+        const dy = state.pointY.y - state.pointX.y;
+        const distXY = Math.hypot(dx, dy);
+        if (!Number.isFinite(state.zoom) || state.zoom <= 1) {
+            return { pointZ: null, distXY, distYZ: null, validZoom: false };
+        }
+        const scale = 1 / (state.zoom - 1);
+        return {
+            pointZ: { x: state.pointY.x + dx * scale, y: state.pointY.y + dy * scale },
+            distXY,
+            distYZ: distXY * scale,
+            validZoom: true
+        };
+    }
+
+    function applyBackgroundColor() {
+        const t = Math.max(0, Math.min(100, state.bgGray)) / 100;
+        const start = state.isDark ? [9, 9, 11] : [255, 255, 255];
+        const end = state.isDark ? [255, 255, 255] : [9, 9, 11];
+        const r = Math.round(start[0] + (end[0] - start[0]) * t);
+        const g = Math.round(start[1] + (end[1] - start[1]) * t);
+        const b = Math.round(start[2] + (end[2] - start[2]) * t);
+        canvasContainer.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        bgGrayValue.textContent = String(state.bgGray);
+    }
+
+    function updateUI() {
+        [btnSelectX, btnSelectY, btnSelectP, btnSelectLineX, btnSelectLineY].forEach(b => {
+            b.classList.remove('active-x', 'active-y', 'active-p', 'active-lx', 'active-ly');
+        });
+        labelSelectP.textContent = state.pointP ? 'Point P' : '+ Point P';
+        labelSelectLineX.textContent = state.lineX !== null ? 'X-Line' : '+ X-Line';
+        labelSelectLineY.textContent = state.lineY !== null ? 'Y-Line' : '+ Y-Line';
+
+        if (state.activeTarget === 'X') {
+            btnSelectX.classList.add('active-x');
+            statusDot.className = 'dot dot-cyan';
+            nudgeTargetLabel.textContent = 'X';
+            nudgeTargetLabel.className = 'c-cyan';
+        } else if (state.activeTarget === 'Y') {
+            btnSelectY.classList.add('active-y');
+            statusDot.className = 'dot dot-emerald';
+            nudgeTargetLabel.textContent = 'Y';
+            nudgeTargetLabel.className = 'c-emerald';
+        } else if (state.activeTarget === 'P') {
+            btnSelectP.classList.add('active-p');
+            statusDot.className = 'dot dot-rose';
+            nudgeTargetLabel.textContent = 'P';
+            nudgeTargetLabel.className = 'c-rose';
+        } else if (state.activeTarget === 'LINE_X') {
+            btnSelectLineX.classList.add('active-lx');
+            statusDot.className = 'line-x-swatch';
+            nudgeTargetLabel.textContent = 'X/Y-Lines';
+            nudgeTargetLabel.className = 'c-violet';
+        } else {
+            btnSelectLineY.classList.add('active-ly');
+            statusDot.className = 'line-y-swatch';
+            nudgeTargetLabel.textContent = 'X/Y-Lines';
+            nudgeTargetLabel.className = 'c-violet';
+        }
+
+        if (state.activeTarget === 'LINE_X' || state.activeTarget === 'LINE_Y') {
+            statusText.textContent = 'Click to place active line • D-pad ↑/↓ moves X-Line, ←/→ moves Y-Line';
+        } else if (state.activeTarget === 'P') {
+            statusText.textContent = 'Click or use D-pad to place/adjust standalone Point P (1px)';
+        } else if (!state.pointX && !state.pointY) {
+            statusText.textContent = 'Click or tap anywhere to place Point X';
+        } else if (state.pointX && !state.pointY && !state.initialSetupDone) {
+            statusText.textContent = 'Click or tap anywhere to place Point Y';
+        } else {
+            statusText.textContent = `Click or use D-pad to adjust Point ${state.activeTarget} (1px)`;
+        }
+
+        btnUndo.disabled = state.history.length === 0;
+
+        const geom = computeGeometry();
+        if (!Number.isFinite(state.zoom) || state.zoom <= 1) {
+            warningBanner.classList.remove('hidden');
+            warningText.textContent = state.zoom === 1
+                ? 'Zoom = 1 causes division by zero in 1 / (Zoom - 1).'
+                : 'Zoom must be greater than 1 to project Z forward.';
+        } else {
+            warningBanner.classList.add('hidden');
+        }
+
+        readoutX.textContent = state.pointX ? `${Math.round(state.pointX.x)}, ${Math.round(state.pointX.y)}` : '—';
+        readoutY.textContent = state.pointY ? `${Math.round(state.pointY.x)}, ${Math.round(state.pointY.y)}` : '—';
+        readoutZ.textContent = geom.pointZ
+            ? (Number.isInteger(geom.pointZ.x) && Number.isInteger(geom.pointZ.y)
+                ? `${geom.pointZ.x}, ${geom.pointZ.y}`
+                : `${geom.pointZ.x.toFixed(2)}, ${geom.pointZ.y.toFixed(2)}`)
+            : '—';
+        readoutDistXY.textContent = geom.distXY !== null ? `${geom.distXY.toFixed(2)} px` : '—';
+        readoutDistYZ.textContent = geom.distYZ !== null ? `${geom.distYZ.toFixed(3)} px` : '—';
+
+        const parts = [];
+        if (state.lineX !== null) parts.push(`y:${Math.round(state.lineX)}`);
+        if (state.lineY !== null) parts.push(`x:${Math.round(state.lineY)}`);
+        readoutLines.textContent = parts.length ? parts.join(' ') : '—';
+        readoutP.textContent = state.pointP ? `${Math.round(state.pointP.x)}, ${Math.round(state.pointP.y)}` : '—';
+    }
+
+    function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        state.dpr = window.devicePixelRatio || 1;
+        const w = Math.round(rect.width * state.dpr);
+        const h = Math.round(rect.height * state.dpr);
+        if (w === state.physWidth && h === state.physHeight) return;
+        state.physWidth = w;
+        state.physHeight = h;
+        canvas.width = w;
+        canvas.height = h;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        render();
+    }
+
+    function getMarkerRect(px, py) {
+        const side = Math.max(1, Math.round(state.pixelSize || 1));
+        const half = Math.floor(side / 2);
+        return { left: Math.round(px) - half, top: Math.round(py) - half, side };
+    }
+
+    function drawMarkerShape(left, top, side, color) {
+        ctx.fillStyle = color;
+        if (state.isCircle && side > 1) {
+            ctx.beginPath();
+            ctx.arc(left + side / 2, top + side / 2, side / 2, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillRect(left, top, side, side);
+        }
+    }
+
+    function drawBackgroundGrid() {
+        if (!state.showGrid) return;
+        const stepX = Math.max(2, Math.round(state.gridStepX || 50));
+        const stepY = Math.max(2, Math.round(state.gridStepY || 50));
+        const ox = state.gridOrigin === 'center' ? Math.floor(state.physWidth / 2) : 0;
+        const oy = state.gridOrigin === 'center' ? Math.floor(state.physHeight / 2) : 0;
+
+        const gt = Math.max(0, Math.min(100, state.gridGray)) / 100;
+        const gs = state.isDark ? [63, 63, 70] : [212, 212, 216];
+        const ge = state.isDark ? [255, 255, 255] : [9, 9, 11];
+        const gr = Math.round(gs[0] + (ge[0] - gs[0]) * gt);
+        const gg = Math.round(gs[1] + (ge[1] - gs[1]) * gt);
+        const gb = Math.round(gs[2] + (ge[2] - gs[2]) * gt);
+        const ga = (state.isDark ? 0.42 : 0.75) + (1 - (state.isDark ? 0.42 : 0.75)) * gt * 0.6;
+
+        ctx.save();
+        ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${ga.toFixed(2)})`;
+        for (let x = ox; x < state.physWidth; x += stepX) {
+            if (state.showAxes && x === ox) continue;
+            ctx.fillRect(x, 0, 1, state.physHeight);
+        }
+        for (let x = ox - stepX; x >= 0; x -= stepX) ctx.fillRect(x, 0, 1, state.physHeight);
+        for (let y = oy; y < state.physHeight; y += stepY) {
+            if (state.showAxes && y === oy) continue;
+            ctx.fillRect(0, y, state.physWidth, 1);
+        }
+        for (let y = oy - stepY; y >= 0; y -= stepY) ctx.fillRect(0, y, state.physWidth, 1);
+
+        if (state.showAxes) {
+            ctx.fillStyle = state.isDark ? 'rgba(34, 211, 238, 0.45)' : 'rgba(8, 145, 178, 0.45)';
+            ctx.fillRect(0, oy, state.physWidth, 1);
+            ctx.fillStyle = state.isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(5, 150, 105, 0.45)';
+            ctx.fillRect(ox, 0, 1, state.physHeight);
+        }
+        ctx.restore();
+    }
+
+    function drawReferenceLines() {
+        if (!state.showLines) return;
+        ctx.save();
+        const fontSize = Math.max(10, Math.round(10 * state.dpr));
+        ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
+
+        if (state.lineX !== null) {
+            const y = Math.round(state.lineX);
+            ctx.fillStyle = state.activeTarget === 'LINE_X'
+                ? (state.isDark ? 'rgba(167, 139, 250, 0.95)' : 'rgba(124, 58, 237, 0.9)')
+                : (state.isDark ? 'rgba(167, 139, 250, 0.55)' : 'rgba(124, 58, 237, 0.55)');
+            ctx.fillRect(0, y, state.physWidth, 1);
+            if (state.showGuides) {
+                const ly = y < Math.round(18 * state.dpr) ? y + Math.round(11 * state.dpr) : y - Math.round(6 * state.dpr);
+                ctx.fillText(`X-Line (y=${y})`, Math.round(12 * state.dpr), ly);
             }
-
-            // --- History & Undo Management ---
-            function pushHistory() {
-                state.history.push({
-                    pointX: state.pointX ? { ...state.pointX } : null,
-                    pointY: state.pointY ? { ...state.pointY } : null,
-                    lineX: state.lineX,
-                    lineY: state.lineY,
-                    activeTarget: state.activeTarget,
-                    initialSetupDone: state.initialSetupDone
-                });
-                if (state.history.length > 200) {
-                    state.history.shift();
-                }
+        }
+        if (state.lineY !== null) {
+            const x = Math.round(state.lineY);
+            ctx.fillStyle = state.activeTarget === 'LINE_Y'
+                ? (state.isDark ? 'rgba(232, 121, 249, 0.95)' : 'rgba(192, 38, 211, 0.9)')
+                : (state.isDark ? 'rgba(232, 121, 249, 0.55)' : 'rgba(192, 38, 211, 0.55)');
+            ctx.fillRect(x, 0, 1, state.physHeight);
+            if (state.showGuides) {
+                const lx = x > state.physWidth - Math.round(95 * state.dpr) ? x - Math.round(88 * state.dpr) : x + Math.round(6 * state.dpr);
+                ctx.fillText(`Y-Line (x=${x})`, lx, Math.round(62 * state.dpr));
             }
+        }
+        ctx.restore();
+    }
 
-            function undoLastAction() {
-                if (state.history.length === 0) return;
-                const prev = state.history.pop();
-                state.pointX = prev.pointX;
-                state.pointY = prev.pointY;
-                state.lineX = prev.lineX;
-                state.lineY = prev.lineY;
-                state.activeTarget = prev.activeTarget;
-                state.initialSetupDone = prev.initialSetupDone;
-                updateUI();
-                render();
-                showToast('Undid last action');
-            }
+    function drawPointMarker(pt, label, color) {
+        if (!pt) return;
+        const { left, top, side } = getMarkerRect(pt.x, pt.y);
+        ctx.save();
+        drawMarkerShape(left, top, side, color);
+        if (state.showGuides) {
+            const fs = Math.max(11, Math.round(11 * state.dpr));
+            const pad = Math.round(10 * state.dpr) + Math.ceil(side / 2);
+            const ox = left > state.physWidth - Math.round(36 * state.dpr) ? -Math.round(18 * state.dpr) - Math.ceil(side / 2) : pad;
+            const oy = top < Math.round(24 * state.dpr) ? Math.round(14 * state.dpr) + Math.ceil(side / 2) : -pad;
+            ctx.font = `600 ${fs}px ui-monospace, monospace`;
+            ctx.fillStyle = color;
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, Math.round(pt.x) + ox, Math.round(pt.y) + oy);
+        }
+        ctx.restore();
+    }
 
-            function resetAll() {
-                if (!state.pointX && !state.pointY && state.lineX === null && state.lineY === null) return;
-                pushHistory();
-                state.pointX = null;
-                state.pointY = null;
-                state.lineX = null;
-                state.lineY = null;
-                state.activeTarget = 'X';
-                state.initialSetupDone = false;
-                updateUI();
-                render();
-                showToast('Canvas cleared');
-            }
+    function drawHoverPlaceholderAndCursor() {
+        if (!state.hoverPos) return;
+        const { left, top, side } = getMarkerRect(state.hoverPos.x, state.hoverPos.y);
+        let faint = 'rgba(34, 211, 238, 0.45)';
+        if (state.activeTarget === 'Y') faint = 'rgba(52, 211, 153, 0.45)';
+        else if (state.activeTarget === 'P') faint = 'rgba(244, 63, 94, 0.5)';
+        else if (state.activeTarget === 'LINE_X') faint = 'rgba(167, 139, 250, 0.55)';
+        else if (state.activeTarget === 'LINE_Y') faint = 'rgba(232, 121, 249, 0.55)';
 
-            // --- Collinear Geometry Engine ---
-            /**
-             * Computes collinear point Z on the ray X -> Y -> Z such that:
-             * |YZ| = |XY| / (Zoom - 1)
-             */
-            function computeGeometry() {
-                if (!state.pointX || !state.pointY) {
-                    return { pointZ: null, distXY: null, distYZ: null, validZoom: state.zoom > 1 };
-                }
+        ctx.save();
+        if (state.activeTarget === 'LINE_X') {
+            ctx.fillStyle = 'rgba(167, 139, 250, 0.25)';
+            ctx.fillRect(0, state.hoverPos.y, state.physWidth, 1);
+        } else if (state.activeTarget === 'LINE_Y') {
+            ctx.fillStyle = 'rgba(232, 121, 249, 0.25)';
+            ctx.fillRect(state.hoverPos.x, 0, 1, state.physHeight);
+        }
+        drawMarkerShape(left, top, side, faint);
 
-                const dx = state.pointY.x - state.pointX.x;
-                const dy = state.pointY.y - state.pointX.y;
-                const distXY = Math.hypot(dx, dy);
+        const gap = 5;
+        const tipX = left + side + gap;
+        const tipY = top + side + gap;
+        const s = Math.max(1, Math.round(state.dpr));
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX, tipY + 13 * s);
+        ctx.lineTo(tipX + 3.5 * s, tipY + 10 * s);
+        ctx.lineTo(tipX + 6 * s, tipY + 15 * s);
+        ctx.lineTo(tipX + 8 * s, tipY + 14 * s);
+        ctx.lineTo(tipX + 5.5 * s, tipY + 9 * s);
+        ctx.lineTo(tipX + 9.5 * s, tipY + 9 * s);
+        ctx.closePath();
+        ctx.fillStyle = state.isDark ? '#f4f4f5' : '#18181b';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, s);
+        ctx.strokeStyle = state.isDark ? '#09090b' : '#ffffff';
+        ctx.stroke();
+        ctx.restore();
+    }
 
-                if (!Number.isFinite(state.zoom) || state.zoom <= 1) {
-                    return { pointZ: null, distXY, distYZ: null, validZoom: false };
-                }
+    function render() {
+        ctx.clearRect(0, 0, state.physWidth, state.physHeight);
+        ctx.imageSmoothingEnabled = false;
+        drawBackgroundGrid();
+        drawReferenceLines();
 
-                const scaleFactor = 1 / (state.zoom - 1);
-                const zx = state.pointY.x + dx * scaleFactor;
-                const zy = state.pointY.y + dy * scaleFactor;
-                const distYZ = distXY * scaleFactor;
+        const geom = computeGeometry();
+        const side = Math.max(1, Math.round(state.pixelSize || 1));
+        const trim = Math.ceil(side / 2) + 2;
 
-                return {
-                    pointZ: { x: zx, y: zy },
-                    distXY,
-                    distYZ,
-                    validZoom: true
-                };
-            }
-
-            // --- UI Synchronization ---
-            function applyBackgroundColor() {
-                const t = Math.max(0, Math.min(100, state.bgGray)) / 100;
-                const start = state.isDark ? [9, 9, 11] : [255, 255, 255];
-                const end = state.isDark ? [255, 255, 255] : [9, 9, 11];
-                const r = Math.round(start[0] + (end[0] - start[0]) * t);
-                const g = Math.round(start[1] + (end[1] - start[1]) * t);
-                const b = Math.round(start[2] + (end[2] - start[2]) * t);
-                canvasContainer.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-                bgGrayValue.textContent = String(state.bgGray);
-            }
-
-            function updateUI() {
-                const activeClassesX = ['bg-cyan-500/20', 'text-cyan-700', 'dark:text-cyan-300', 'border-cyan-500/40', 'shadow-sm'];
-                const activeClassesY = ['bg-emerald-500/20', 'text-emerald-700', 'dark:text-emerald-300', 'border-emerald-500/40', 'shadow-sm'];
-                const activeClassesLineX = ['bg-violet-500/20', 'text-violet-700', 'dark:text-violet-300', 'border-violet-500/40', 'shadow-sm'];
-                const activeClassesLineY = ['bg-fuchsia-500/20', 'text-fuchsia-700', 'dark:text-fuchsia-300', 'border-fuchsia-500/40', 'shadow-sm'];
-                const inactiveClasses = ['text-zinc-600', 'dark:text-zinc-400', 'hover:text-zinc-900', 'dark:hover:text-zinc-200', 'border-transparent'];
-
-                [btnSelectX, btnSelectY, btnSelectLineX, btnSelectLineY].forEach(btn => {
-                    btn.classList.remove(...activeClassesX, ...activeClassesY, ...activeClassesLineX, ...activeClassesLineY);
-                    btn.classList.add(...inactiveClasses);
-                });
-
-                labelSelectLineX.textContent = state.lineX !== null ? 'X-Line' : '+ X-Line';
-                labelSelectLineY.textContent = state.lineY !== null ? 'Y-Line' : '+ Y-Line';
-
-                if (state.activeTarget === 'X') {
-                    btnSelectX.classList.remove(...inactiveClasses);
-                    btnSelectX.classList.add(...activeClassesX);
-                    statusDot.className = 'w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400 animate-pulse';
-                    nudgeTargetLabel.textContent = 'X';
-                    nudgeTargetLabel.className = 'text-cyan-600 dark:text-cyan-400';
-                } else if (state.activeTarget === 'Y') {
-                    btnSelectY.classList.remove(...inactiveClasses);
-                    btnSelectY.classList.add(...activeClassesY);
-                    statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse';
-                    nudgeTargetLabel.textContent = 'Y';
-                    nudgeTargetLabel.className = 'text-emerald-600 dark:text-emerald-400';
-                } else if (state.activeTarget === 'LINE_X') {
-                    btnSelectLineX.classList.remove(...inactiveClasses);
-                    btnSelectLineX.classList.add(...activeClassesLineX);
-                    statusDot.className = 'w-2 h-2 rounded-full bg-violet-500 dark:bg-violet-400 animate-pulse';
-                    nudgeTargetLabel.textContent = 'X/Y-Lines';
-                    nudgeTargetLabel.className = 'text-violet-600 dark:text-violet-400';
-                } else if (state.activeTarget === 'LINE_Y') {
-                    btnSelectLineY.classList.remove(...inactiveClasses);
-                    btnSelectLineY.classList.add(...activeClassesLineY);
-                    statusDot.className = 'w-2 h-2 rounded-full bg-fuchsia-500 dark:bg-fuchsia-400 animate-pulse';
-                    nudgeTargetLabel.textContent = 'X/Y-Lines';
-                    nudgeTargetLabel.className = 'text-fuchsia-600 dark:text-fuchsia-400';
-                }
-
-                if (state.activeTarget === 'LINE_X' || state.activeTarget === 'LINE_Y') {
-                    statusText.textContent = 'Click to place active line • D-pad ↑/↓ moves X-Line, ←/→ moves Y-Line';
-                } else if (!state.pointX && !state.pointY) {
-                    statusText.textContent = 'Click or tap anywhere to place Point X';
-                } else if (state.pointX && !state.pointY && !state.initialSetupDone) {
-                    statusText.textContent = 'Click or tap anywhere to place Point Y';
-                } else {
-                    statusText.textContent = `Click or use D-pad to adjust Point ${state.activeTarget} (1px)`;
-                }
-
-                btnUndo.disabled = state.history.length === 0;
-
-                const geom = computeGeometry();
-
-                if (!Number.isFinite(state.zoom) || state.zoom <= 1) {
-                    warningBanner.classList.remove('hidden');
-                    warningText.textContent = state.zoom === 1
-                        ? 'Zoom = 1 causes division by zero in 1 / (Zoom - 1).'
-                        : 'Zoom must be greater than 1 to project Z forward.';
-                } else {
-                    warningBanner.classList.add('hidden');
-                }
-
-                readoutX.textContent = state.pointX ? `${Math.round(state.pointX.x)}, ${Math.round(state.pointX.y)}` : '—';
-                readoutY.textContent = state.pointY ? `${Math.round(state.pointY.x)}, ${Math.round(state.pointY.y)}` : '—';
-
-                if (geom.pointZ) {
-                    const fmtZ = Number.isInteger(geom.pointZ.x) && Number.isInteger(geom.pointZ.y)
-                        ? `${geom.pointZ.x}, ${geom.pointZ.y}`
-                        : `${geom.pointZ.x.toFixed(2)}, ${geom.pointZ.y.toFixed(2)}`;
-                    readoutZ.textContent = fmtZ;
-                } else {
-                    readoutZ.textContent = '—';
-                }
-
-                readoutDistXY.textContent = geom.distXY !== null ? `${geom.distXY.toFixed(2)} px` : '—';
-                readoutDistYZ.textContent = geom.distYZ !== null ? `${geom.distYZ.toFixed(3)} px` : '—';
-
-                const lineParts = [];
-                if (state.lineX !== null) lineParts.push(`y:${Math.round(state.lineX)}`);
-                if (state.lineY !== null) lineParts.push(`x:${Math.round(state.lineY)}`);
-                readoutLines.textContent = lineParts.length > 0 ? lineParts.join(' ') : '—';
-            }
-
-            // --- Canvas Sizing & 1:1 Physical Pixel Setup ---
-            function resizeCanvas() {
-                const rect = canvasContainer.getBoundingClientRect();
-                state.dpr = window.devicePixelRatio || 1;
-                const newWidth = Math.round(rect.width * state.dpr);
-                const newHeight = Math.round(rect.height * state.dpr);
-
-                if (newWidth === state.physWidth && newHeight === state.physHeight) return;
-
-                state.physWidth = newWidth;
-                state.physHeight = newHeight;
-                canvas.width = state.physWidth;
-                canvas.height = state.physHeight;
-
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.imageSmoothingEnabled = false;
-                render();
-            }
-
-            // --- Helper: Pixel Block Bounds & Shape Rendering ---
-            function getMarkerRect(px, py) {
-                const side = Math.max(1, Math.round(state.pixelSize || 1));
-                const half = Math.floor(side / 2);
-                return {
-                    left: Math.round(px) - half,
-                    top: Math.round(py) - half,
-                    side
-                };
-            }
-
-            function drawMarkerShape(left, top, side, color) {
-                ctx.fillStyle = color;
-                if (state.isCircle && side > 1) {
-                    const cx = left + side / 2;
-                    const cy = top + side / 2;
-                    const r = side / 2;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-                    ctx.fill();
-                } else {
-                    ctx.fillRect(left, top, side, side);
-                }
-            }
-
-            // --- Canvas Rendering ---
-            function drawBackgroundGrid() {
-                if (!state.showGrid) return;
-
-                const stepX = Math.max(2, Math.round(state.gridStepX || 50));
-                const stepY = Math.max(2, Math.round(state.gridStepY || 50));
-
-                const originX = state.gridOrigin === 'center' ? Math.floor(state.physWidth / 2) : 0;
-                const originY = state.gridOrigin === 'center' ? Math.floor(state.physHeight / 2) : 0;
-
-                const gt = Math.max(0, Math.min(100, state.gridGray)) / 100;
-                const gStart = state.isDark ? [63, 63, 70] : [212, 212, 216];
-                const gEnd = state.isDark ? [255, 255, 255] : [9, 9, 11];
-                const gr = Math.round(gStart[0] + (gEnd[0] - gStart[0]) * gt);
-                const gg = Math.round(gStart[1] + (gEnd[1] - gStart[1]) * gt);
-                const gb = Math.round(gStart[2] + (gEnd[2] - gStart[2]) * gt);
-                const gAlpha = (state.isDark ? 0.42 : 0.75) + (1 - (state.isDark ? 0.42 : 0.75)) * gt * 0.6;
-                const minorGridColor = `rgba(${gr}, ${gg}, ${gb}, ${gAlpha.toFixed(2)})`;
-                const axisXColor = state.isDark ? 'rgba(34, 211, 238, 0.45)' : 'rgba(8, 145, 178, 0.45)';
-                const axisYColor = state.isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(5, 150, 105, 0.45)';
-
-                ctx.save();
-
-                ctx.fillStyle = minorGridColor;
-                for (let x = originX; x < state.physWidth; x += stepX) {
-                    if (state.showAxes && x === originX) continue;
-                    ctx.fillRect(x, 0, 1, state.physHeight);
-                }
-                for (let x = originX - stepX; x >= 0; x -= stepX) {
-                    ctx.fillRect(x, 0, 1, state.physHeight);
-                }
-
-                for (let y = originY; y < state.physHeight; y += stepY) {
-                    if (state.showAxes && y === originY) continue;
-                    ctx.fillRect(0, y, state.physWidth, 1);
-                }
-                for (let y = originY - stepY; y >= 0; y -= stepY) {
-                    ctx.fillRect(0, y, state.physWidth, 1);
-                }
-
-                if (state.showAxes) {
-                    ctx.fillStyle = axisXColor;
-                    ctx.fillRect(0, originY, state.physWidth, 1);
-
-                    ctx.fillStyle = axisYColor;
-                    ctx.fillRect(originX, 0, 1, state.physHeight);
-                }
-
-                ctx.restore();
-            }
-
-            function drawReferenceLines() {
-                ctx.save();
-                const fontSize = Math.max(10, Math.round(10 * state.dpr));
-                ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
-
-                if (state.lineX !== null) {
-                    const y = Math.round(state.lineX);
-                    const isSelected = state.activeTarget === 'LINE_X';
-                    ctx.fillStyle = isSelected
-                        ? (state.isDark ? 'rgba(167, 139, 250, 0.95)' : 'rgba(124, 58, 237, 0.9)')
-                        : (state.isDark ? 'rgba(167, 139, 250, 0.55)' : 'rgba(124, 58, 237, 0.55)');
-                    ctx.fillRect(0, y, state.physWidth, 1);
-
-                    if (state.showGuides) {
-                        const labelY = y < Math.round(18 * state.dpr) ? y + Math.round(11 * state.dpr) : y - Math.round(6 * state.dpr);
-                        ctx.fillText(`X-Line (y=${y})`, Math.round(12 * state.dpr), labelY);
-                    }
-                }
-
-                if (state.lineY !== null) {
-                    const x = Math.round(state.lineY);
-                    const isSelected = state.activeTarget === 'LINE_Y';
-                    ctx.fillStyle = isSelected
-                        ? (state.isDark ? 'rgba(232, 121, 249, 0.95)' : 'rgba(192, 38, 211, 0.9)')
-                        : (state.isDark ? 'rgba(232, 121, 249, 0.55)' : 'rgba(192, 38, 211, 0.55)');
-                    ctx.fillRect(x, 0, 1, state.physHeight);
-
-                    if (state.showGuides) {
-                        const labelX = x > state.physWidth - Math.round(95 * state.dpr) ? x - Math.round(88 * state.dpr) : x + Math.round(6 * state.dpr);
-                        ctx.fillText(`Y-Line (x=${x})`, labelX, Math.round(62 * state.dpr));
-                    }
-                }
-
-                ctx.restore();
-            }
-
-            function drawPointMarker(pt, label, primaryColor) {
-                if (!pt) return;
-                const { left, top, side } = getMarkerRect(pt.x, pt.y);
-
-                ctx.save();
-                drawMarkerShape(left, top, side, primaryColor);
-
-                if (state.showGuides) {
-                    const fontSize = Math.max(11, Math.round(11 * state.dpr));
-                    const pad = Math.round(10 * state.dpr) + Math.ceil(side / 2);
-                    const offsetX = left > state.physWidth - Math.round(36 * state.dpr) ? -Math.round(18 * state.dpr) - Math.ceil(side / 2) : pad;
-                    const offsetY = top < Math.round(24 * state.dpr) ? Math.round(14 * state.dpr) + Math.ceil(side / 2) : -pad;
-
-                    ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
-                    ctx.fillStyle = primaryColor;
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(label, Math.round(pt.x) + offsetX, Math.round(pt.y) + offsetY);
-                }
-
-                ctx.restore();
-            }
-
-            function drawHoverPlaceholderAndCursor() {
-                if (!state.hoverPos) return;
-                const { left, top, side } = getMarkerRect(state.hoverPos.x, state.hoverPos.y);
-
-                let faintColor;
-                if (state.activeTarget === 'X') {
-                    faintColor = state.isDark ? 'rgba(34, 211, 238, 0.45)' : 'rgba(8, 145, 178, 0.45)';
-                } else if (state.activeTarget === 'Y') {
-                    faintColor = state.isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(5, 150, 105, 0.45)';
-                } else if (state.activeTarget === 'LINE_X') {
-                    faintColor = state.isDark ? 'rgba(167, 139, 250, 0.55)' : 'rgba(124, 58, 237, 0.55)';
-                } else {
-                    faintColor = state.isDark ? 'rgba(232, 121, 249, 0.55)' : 'rgba(192, 38, 211, 0.55)';
-                }
-
-                ctx.save();
-
-                if (state.activeTarget === 'LINE_X') {
-                    ctx.fillStyle = state.isDark ? 'rgba(167, 139, 250, 0.25)' : 'rgba(124, 58, 237, 0.25)';
-                    ctx.fillRect(0, state.hoverPos.y, state.physWidth, 1);
-                } else if (state.activeTarget === 'LINE_Y') {
-                    ctx.fillStyle = state.isDark ? 'rgba(232, 121, 249, 0.25)' : 'rgba(192, 38, 211, 0.25)';
-                    ctx.fillRect(state.hoverPos.x, 0, 1, state.physHeight);
-                }
-
-                drawMarkerShape(left, top, side, faintColor);
-
-                const gap = 5;
-                const tipX = left + side + gap;
-                const tipY = top + side + gap;
-                const s = Math.max(1, Math.round(state.dpr));
-
+        if (state.showGuides && state.showXY && state.pointX && state.pointY) {
+            ctx.save();
+            const dx = state.pointY.x - state.pointX.x;
+            const dy = state.pointY.y - state.pointX.y;
+            const lenXY = Math.hypot(dx, dy);
+            if (lenXY > trim * 2) {
+                const ux = dx / lenXY, uy = dy / lenXY;
                 ctx.beginPath();
-                ctx.moveTo(tipX, tipY);
-                ctx.lineTo(tipX, tipY + 13 * s);
-                ctx.lineTo(tipX + 3.5 * s, tipY + 10 * s);
-                ctx.lineTo(tipX + 6 * s, tipY + 15 * s);
-                ctx.lineTo(tipX + 8 * s, tipY + 14 * s);
-                ctx.lineTo(tipX + 5.5 * s, tipY + 9 * s);
-                ctx.lineTo(tipX + 9.5 * s, tipY + 9 * s);
-                ctx.closePath();
-
-                ctx.fillStyle = state.isDark ? '#f4f4f5' : '#18181b';
-                ctx.fill();
-                ctx.lineWidth = Math.max(1, s);
-                ctx.strokeStyle = state.isDark ? '#09090b' : '#ffffff';
+                ctx.moveTo(state.pointX.x + ux * trim, state.pointX.y + uy * trim);
+                ctx.lineTo(state.pointY.x - ux * trim, state.pointY.y - uy * trim);
+                ctx.strokeStyle = state.isDark ? 'rgba(161, 161, 170, 0.3)' : 'rgba(113, 113, 122, 0.35)';
+                ctx.lineWidth = 1;
                 ctx.stroke();
-
-                ctx.restore();
             }
-
-            function render() {
-                ctx.clearRect(0, 0, state.physWidth, state.physHeight);
-                ctx.imageSmoothingEnabled = false;
-
-                drawBackgroundGrid();
-                drawReferenceLines();
-
-                const geom = computeGeometry();
-                const side = Math.max(1, Math.round(state.pixelSize || 1));
-                const trim = Math.ceil(side / 2) + 2;
-
-                if (state.showGuides && state.pointX && state.pointY) {
-                    ctx.save();
-
-                    const dx = state.pointY.x - state.pointX.x;
-                    const dy = state.pointY.y - state.pointX.y;
-                    const lenXY = Math.hypot(dx, dy);
-
-                    if (lenXY > trim * 2) {
-                        const ux = dx / lenXY;
-                        const uy = dy / lenXY;
-                        ctx.beginPath();
-                        ctx.moveTo(state.pointX.x + ux * trim, state.pointX.y + uy * trim);
-                        ctx.lineTo(state.pointY.x - ux * trim, state.pointY.y - uy * trim);
-                        ctx.strokeStyle = state.isDark ? 'rgba(161, 161, 170, 0.3)' : 'rgba(113, 113, 122, 0.35)';
-                        ctx.lineWidth = 1;
-                        ctx.stroke();
-                    }
-
-                    if (geom.pointZ) {
-                        const dzx = geom.pointZ.x - state.pointY.x;
-                        const dzy = geom.pointZ.y - state.pointY.y;
-                        const lenYZ = Math.hypot(dzx, dzy);
-                        if (lenYZ > trim * 2) {
-                            const uzx = dzx / lenYZ;
-                            const uzy = dzy / lenYZ;
-                            ctx.beginPath();
-                            ctx.setLineDash([3, 3]);
-                            ctx.moveTo(state.pointY.x + uzx * trim, state.pointY.y + uzy * trim);
-                            ctx.lineTo(geom.pointZ.x - uzx * trim, geom.pointZ.y - uzy * trim);
-                            ctx.strokeStyle = state.isDark ? 'rgba(251, 191, 36, 0.45)' : 'rgba(217, 119, 6, 0.5)';
-                            ctx.lineWidth = 1;
-                            ctx.stroke();
-                            ctx.setLineDash([]);
-                        }
-                    }
-
-                    ctx.restore();
-                }
-
-                drawHoverPlaceholderAndCursor();
-
-                const colorX = state.isDark ? '#22d3ee' : '#0891b2';
-                const colorY = state.isDark ? '#34d399' : '#059669';
-                const colorZ = state.isDark ? '#fbbf24' : '#d97706';
-
-                if (state.pointX) drawPointMarker(state.pointX, 'X', colorX);
-                if (state.pointY) drawPointMarker(state.pointY, 'Y', colorY);
-                if (geom.pointZ) drawPointMarker(geom.pointZ, 'Z', colorZ);
-            }
-
-            // --- Pointer & Interaction Handling ---
-            function getCanvasCoords(clientX, clientY) {
-                const rect = canvas.getBoundingClientRect();
-                const scaleX = state.physWidth / rect.width;
-                const scaleY = state.physHeight / rect.height;
-                const x = Math.round(Math.max(0, Math.min(state.physWidth - 1, (clientX - rect.left) * scaleX)));
-                const y = Math.round(Math.max(0, Math.min(state.physHeight - 1, (clientY - rect.top) * scaleY)));
-                return { x, y };
-            }
-
-            function placeActivePoint(pos) {
-                pushHistory();
-
-                if (state.activeTarget === 'LINE_X') {
-                    state.lineX = pos.y;
-                } else if (state.activeTarget === 'LINE_Y') {
-                    state.lineY = pos.x;
-                } else if (!state.initialSetupDone) {
-                    if (state.activeTarget === 'X') {
-                        state.pointX = { x: pos.x, y: pos.y };
-                        if (!state.pointY) {
-                            state.activeTarget = 'Y';
-                        } else {
-                            state.initialSetupDone = true;
-                        }
-                    } else {
-                        state.pointY = { x: pos.x, y: pos.y };
-                        state.initialSetupDone = true;
-                    }
-                } else {
-                    if (state.activeTarget === 'X') {
-                        state.pointX = { x: pos.x, y: pos.y };
-                    } else {
-                        state.pointY = { x: pos.x, y: pos.y };
-                    }
-                }
-
-                updateUI();
-                render();
-            }
-
-            canvas.addEventListener('pointermove', (e) => {
-                const pos = getCanvasCoords(e.clientX, e.clientY);
-                state.hoverPos = pos;
-                cursorBadge.classList.remove('hidden');
-                cursorBadge.classList.add('inline-flex');
-                cursorCoords.textContent = `${pos.x}, ${pos.y}`;
-                render();
-            });
-
-            canvas.addEventListener('pointerleave', () => {
-                state.hoverPos = null;
-                cursorBadge.classList.add('hidden');
-                cursorBadge.classList.remove('inline-flex');
-                render();
-            });
-
-            canvas.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'mouse' && e.button !== 0) return;
-                const pos = getCanvasCoords(e.clientX, e.clientY);
-                state.hoverPos = pos;
-                placeActivePoint(pos);
-            });
-
-            canvas.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                undoLastAction();
-            });
-
-            // --- Footer Tool Event Listeners ---
-            btnSelectX.addEventListener('click', () => {
-                state.activeTarget = 'X';
-                updateUI();
-                render();
-            });
-
-            btnSelectY.addEventListener('click', () => {
-                state.activeTarget = 'Y';
-                updateUI();
-                render();
-            });
-
-            btnSelectLineX.addEventListener('click', () => {
-                state.activeTarget = 'LINE_X';
-                if (state.lineX === null) {
-                    pushHistory();
-                    state.lineX = Math.floor(state.physHeight / 2);
-                    showToast('Added horizontal X-Line');
-                }
-                updateUI();
-                render();
-            });
-
-            btnSelectLineY.addEventListener('click', () => {
-                state.activeTarget = 'LINE_Y';
-                if (state.lineY === null) {
-                    pushHistory();
-                    state.lineY = Math.floor(state.physWidth / 2);
-                    showToast('Added vertical Y-Line');
-                }
-                updateUI();
-                render();
-            });
-
-            zoomInput.addEventListener('input', () => {
-                state.zoom = parseFloat(zoomInput.value);
-                updateUI();
-                render();
-            });
-
-            function adjustZoom(delta) {
-                const current = Number.isFinite(state.zoom) ? state.zoom : 8;
-                const next = Math.round((current + delta) * 10000) / 10000;
-                state.zoom = next;
-                zoomInput.value = next;
-                updateUI();
-                render();
-            }
-
-            btnZoomDec.addEventListener('click', () => adjustZoom(-0.1));
-            btnZoomInc.addEventListener('click', () => adjustZoom(0.1));
-
-            // Pixel Size Stepper (odd positive integers only: 1, 3, 5, ...)
-            function toOddPixelSize(val) {
-                const parsed = parseInt(val, 10);
-                if (!Number.isFinite(parsed) || parsed < 1) return 1;
-                return parsed % 2 === 0 ? parsed + 1 : parsed;
-            }
-
-            function setPixelSize(val) {
-                const next = toOddPixelSize(val);
-                state.pixelSize = next;
-                pixelSizeInput.value = String(next);
-                render();
-            }
-
-            pixelSizeInput.addEventListener('input', () => {
-                const raw = pixelSizeInput.value.trim();
-                if (raw === '') return;
-                const parsed = parseInt(raw, 10);
-                if (Number.isFinite(parsed) && parsed >= 1 && parsed % 2 === 1) {
-                    state.pixelSize = parsed;
-                    if (String(parsed) !== raw) pixelSizeInput.value = String(parsed);
-                    render();
-                }
-            });
-
-            pixelSizeInput.addEventListener('change', () => setPixelSize(pixelSizeInput.value));
-            btnPxDec.addEventListener('click', () => setPixelSize(Math.max(1, (state.pixelSize || 1) - 2)));
-            btnPxInc.addEventListener('click', () => setPixelSize((state.pixelSize || 1) + 2));
-
-            // Circle vs Square marker shape toggle
-            chkCircleShape.addEventListener('change', () => {
-                state.isCircle = chkCircleShape.checked;
-                render();
-            });
-
-            bgGraySlider.addEventListener('input', () => {
-                state.bgGray = parseInt(bgGraySlider.value, 10) || 0;
-                applyBackgroundColor();
-            });
-
-            gridGraySlider.addEventListener('input', () => {
-                state.gridGray = parseInt(gridGraySlider.value, 10) || 0;
-                gridGrayValue.textContent = String(state.gridGray);
-                render();
-            });
-
-            btnToggleGrid.addEventListener('click', () => {
-                state.showGrid = !state.showGrid;
-                btnToggleGrid.querySelector('span').textContent = state.showGrid ? 'Grid: On' : 'Grid: Off';
-                if (state.showGrid) {
-                    gridConfigBar.classList.remove('hidden');
-                } else {
-                    gridConfigBar.classList.add('hidden');
-                }
-                render();
-            });
-
-            gridStepXInput.addEventListener('input', () => {
-                const val = parseInt(gridStepXInput.value, 10);
-                if (Number.isFinite(val) && val >= 2) {
-                    state.gridStepX = val;
-                    render();
-                }
-            });
-
-            gridStepYInput.addEventListener('input', () => {
-                const val = parseInt(gridStepYInput.value, 10);
-                if (Number.isFinite(val) && val >= 2) {
-                    state.gridStepY = val;
-                    render();
-                }
-            });
-
-            btnToggleAxes.addEventListener('click', () => {
-                state.showAxes = !state.showAxes;
-                btnToggleAxes.textContent = state.showAxes ? 'X/Y Axes: On' : 'X/Y Axes: Off';
-                render();
-            });
-
-            btnGridOrigin.addEventListener('click', () => {
-                state.gridOrigin = state.gridOrigin === 'center' ? 'topleft' : 'center';
-                btnGridOrigin.textContent = state.gridOrigin === 'center' ? 'Origin: Center' : 'Origin: Top-Left (0,0)';
-                render();
-            });
-
-            btnToggleGuides.addEventListener('click', () => {
-                state.showGuides = !state.showGuides;
-                btnToggleGuides.querySelector('span').textContent = state.showGuides ? 'Guides: On' : 'Guides: Off';
-                render();
-            });
-
-            btnThemeToggle.addEventListener('click', () => {
-                state.isDark = !state.isDark;
-                if (state.isDark) {
-                    htmlEl.classList.add('dark');
-                    if (controlsWindow && !controlsWindow.closed) {
-                        controlsWindow.document.documentElement.classList.add('dark');
-                    }
-                    iconSun.classList.remove('hidden');
-                    iconMoon.classList.add('hidden');
-                } else {
-                    htmlEl.classList.remove('dark');
-                    if (controlsWindow && !controlsWindow.closed) {
-                        controlsWindow.document.documentElement.classList.remove('dark');
-                    }
-                    iconSun.classList.add('hidden');
-                    iconMoon.classList.add('hidden');
-                    iconMoon.classList.remove('hidden');
-                }
-                render();
-                applyBackgroundColor();
-                showToast(state.isDark ? 'Dark mode enabled' : 'Light mode enabled');
-            });
-
-            btnUndo.addEventListener('click', undoLastAction);
-            btnReset.addEventListener('click', resetAll);
-
-            function updateFullscreenLabel() {
-                const isFs = Boolean(document.fullscreenElement);
-                labelFullscreen.textContent = isFs ? 'Exit FS' : 'Fullscreen';
-            }
-
-            async function toggleCanvasFullscreen() {
-                try {
-                    if (!document.fullscreenElement) {
-                        await document.documentElement.requestFullscreen();
-                        showToast('Fullscreen enabled');
-                    } else {
-                        await document.exitFullscreen();
-                    }
-                } catch (err) {
-                    showToast('Fullscreen blocked by browser');
-                }
-                updateFullscreenLabel();
-            }
-
-            btnHudFullscreen.addEventListener('click', toggleCanvasFullscreen);
-
-            btnFullscreen.addEventListener('click', async () => {
-                if (controlsWindow && !controlsWindow.closed) {
-                    if (!document.fullscreenElement) {
-                        window.focus();
-                        showToast('Click the canvas window or press F11 for fullscreen');
-                    } else {
-                        try {
-                            await document.exitFullscreen();
-                        } catch (err) {
-                            showToast('Press Esc or F11 to exit fullscreen');
-                        }
-                    }
-                    updateFullscreenLabel();
-                    return;
-                }
-
-                await toggleCanvasFullscreen();
-            });
-
-            canvas.addEventListener('dblclick', toggleCanvasFullscreen);
-
-            document.addEventListener('fullscreenchange', () => {
-                updateFullscreenLabel();
-                resizeCanvas();
-            });
-
-            function dockControlsBack() {
-                if (footerEl && !document.body.contains(footerEl)) {
-                    document.body.appendChild(footerEl);
-                }
-                if (nudgePadEl && !canvasContainer.contains(nudgePadEl)) {
-                    nudgePadEl.classList.add('absolute', 'bottom-3', 'left-3', 'z-20');
-                    canvasContainer.appendChild(nudgePadEl);
-                }
-                if (gridConfigBarEl && !canvasContainer.contains(gridConfigBarEl)) {
-                    gridConfigBarEl.classList.add('absolute', 'bottom-3', 'right-3', 'max-w-[calc(100%-10.5rem)]', 'z-20');
-                    canvasContainer.appendChild(gridConfigBarEl);
-                }
-                footerEl.classList.remove('popout-vertical');
-                const inner = footerEl.firstElementChild;
-                if (inner) {
-                    const topRow = inner.children[0];
-                    const statsRow = inner.children[1];
-                    if (topRow) topRow.classList.remove('flex-col', 'items-stretch');
-                    if (statsRow) {
-                        statsRow.classList.remove('grid-cols-1');
-                        statsRow.classList.add('grid-cols-2', 'sm:grid-cols-6');
-                    }
-                }
-
-                labelPopOut.textContent = 'Pop Out';
-                controlsWindow = null;
-                resizeCanvas();
-                showToast('Controls docked back');
-            }
-
-            btnPopOut.addEventListener('click', () => {
-                if (controlsWindow && !controlsWindow.closed) {
-                    controlsWindow.close();
-                    dockControlsBack();
-                    return;
-                }
-
-                const win = window.open('', 'CollinearPlotterControls', 'width=300,height=760,resizable=yes,scrollbars=yes');
-                if (!win) {
-                    showToast('Pop-up blocked. Please allow pop-ups.');
-                    return;
-                }
-
-                controlsWindow = win;
-                const doc = win.document;
-                const offlineStyles = document.getElementById('offlineStyles');
-                const copiedCss = offlineStyles ? offlineStyles.textContent : '';
-                doc.open();
-                doc.write(`<!DOCTYPE html>
-<html lang="en" class="${state.isDark ? 'dark' : ''}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Plotter Controls</title>
-    <style>${copiedCss}
-        html, body { height: auto; min-height: 100vh; overflow: auto; }
-    </style>
-</head>
-<body class="min-h-screen w-full flex flex-col gap-3 p-3">
-    <div id="popoutNudge" class="w-full flex justify-center"></div>
-    <div id="popoutFooter" class="w-full flex flex-col gap-2"></div>
-    <div id="popoutGrid" class="w-full"></div>
-</body>
-</html>`);
-                doc.close();
-
-                const mountControlsIntoPopout = () => {
-                    const nudgeHost = doc.getElementById('popoutNudge');
-                    const footerHost = doc.getElementById('popoutFooter');
-                    const gridHost = doc.getElementById('popoutGrid');
-                    if (!nudgeHost || !footerHost || !gridHost) return;
-
-                    nudgePadEl.classList.remove('absolute', 'bottom-3', 'left-3', 'z-20');
-                    gridConfigBarEl.classList.remove('absolute', 'bottom-3', 'right-3', 'max-w-[calc(100%-10.5rem)]', 'z-20');
-
-                    footerEl.classList.add('popout-vertical');
-                    const inner = footerEl.firstElementChild;
-                    if (inner) {
-                        const topRow = inner.children[0];
-                        const statsRow = inner.children[1];
-                        if (topRow) topRow.classList.add('flex-col', 'items-stretch');
-                        if (statsRow) {
-                            statsRow.classList.remove('grid-cols-2', 'sm:grid-cols-6');
-                            statsRow.classList.add('grid-cols-1');
-                        }
-                    }
-
-                    nudgeHost.appendChild(doc.adoptNode(nudgePadEl));
-                    footerHost.appendChild(doc.adoptNode(footerEl));
-                    gridHost.appendChild(doc.adoptNode(gridConfigBarEl));
-
-                    win.addEventListener('keydown', handleKeyDown);
-
-                    labelPopOut.textContent = 'Dock Back';
-                    resizeCanvas();
-                };
-
-                if (doc.getElementById('popoutNudge') && doc.getElementById('popoutFooter') && doc.getElementById('popoutGrid')) {
-                    mountControlsIntoPopout();
-                } else {
-                    win.addEventListener('load', mountControlsIntoPopout, { once: true });
-                }
-
-                win.addEventListener('beforeunload', () => {
-                    dockControlsBack();
-                });
-
-                showToast('Controls popped out');
-            });
-
-            function nudgeActiveTarget(dx, dy) {
-                if (state.activeTarget === 'LINE_X' || state.activeTarget === 'LINE_Y') {
-                    pushHistory();
-                    if (dy !== 0) {
-                        const baseY = state.lineX !== null ? state.lineX : Math.floor(state.physHeight / 2);
-                        state.lineX = Math.max(0, Math.min(state.physHeight - 1, baseY + dy));
-                    }
-                    if (dx !== 0) {
-                        const baseX = state.lineY !== null ? state.lineY : Math.floor(state.physWidth / 2);
-                        state.lineY = Math.max(0, Math.min(state.physWidth - 1, baseX + dx));
-                    }
-                    updateUI();
-                    render();
-                    return;
-                }
-
-                const target = state.activeTarget === 'X' ? state.pointX : state.pointY;
-                if (!target) {
-                    showToast(`Place Point ${state.activeTarget} first`);
-                    return;
-                }
-                pushHistory();
-                target.x = Math.max(0, Math.min(state.physWidth - 1, target.x + dx));
-                target.y = Math.max(0, Math.min(state.physHeight - 1, target.y + dy));
-                updateUI();
-                render();
-            }
-
-            btnNudgeUp.addEventListener('click', () => nudgeActiveTarget(0, -1));
-            btnNudgeDown.addEventListener('click', () => nudgeActiveTarget(0, 1));
-            btnNudgeLeft.addEventListener('click', () => nudgeActiveTarget(-1, 0));
-            btnNudgeRight.addEventListener('click', () => nudgeActiveTarget(1, 0));
-
-            function handleKeyDown(e) {
-                const ownerDoc = e.target && e.target.ownerDocument ? e.target.ownerDocument : document;
-                const activeEl = ownerDoc.activeElement;
-                const tag = activeEl ? activeEl.tagName : '';
-                if (tag === 'INPUT' || tag === 'SELECT') return;
-
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-                    e.preventDefault();
-                    undoLastAction();
-                } else if (e.key.toLowerCase() === 'x') {
-                    state.activeTarget = 'X';
-                    updateUI();
-                    render();
-                } else if (e.key.toLowerCase() === 'y') {
-                    state.activeTarget = 'Y';
-                    updateUI();
-                    render();
-                } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    btnNudgeUp.classList.add('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700');
-                    setTimeout(() => btnNudgeUp.classList.remove('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700'), 100);
-                    nudgeActiveTarget(0, -1);
-                } else if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    btnNudgeDown.classList.add('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700');
-                    setTimeout(() => btnNudgeDown.classList.remove('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700'), 100);
-                    nudgeActiveTarget(0, 1);
-                } else if (e.key === 'ArrowLeft') {
-                    e.preventDefault();
-                    btnNudgeLeft.classList.add('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700');
-                    setTimeout(() => btnNudgeLeft.classList.remove('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700'), 100);
-                    nudgeActiveTarget(-1, 0);
-                } else if (e.key === 'ArrowRight') {
-                    e.preventDefault();
-                    btnNudgeRight.classList.add('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700');
-                    setTimeout(() => btnNudgeRight.classList.remove('scale-95', 'bg-zinc-200', 'dark:bg-zinc-700'), 100);
-                    nudgeActiveTarget(1, 0);
+            if (geom.pointZ) {
+                const dzx = geom.pointZ.x - state.pointY.x;
+                const dzy = geom.pointZ.y - state.pointY.y;
+                const lenYZ = Math.hypot(dzx, dzy);
+                if (lenYZ > trim * 2) {
+                    const uzx = dzx / lenYZ, uzy = dzy / lenYZ;
+                    ctx.beginPath();
+                    ctx.setLineDash([3, 3]);
+                    ctx.moveTo(state.pointY.x + uzx * trim, state.pointY.y + uzy * trim);
+                    ctx.lineTo(geom.pointZ.x - uzx * trim, geom.pointZ.y - uzy * trim);
+                    ctx.strokeStyle = state.isDark ? 'rgba(251, 191, 36, 0.45)' : 'rgba(217, 119, 6, 0.5)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
                 }
             }
+            ctx.restore();
+        }
 
-            window.addEventListener('keydown', handleKeyDown);
+        drawHoverPlaceholderAndCursor();
 
-            // --- Initialization & Resize Handling ---
-            const resizeObserver = new ResizeObserver(() => {
-                resizeCanvas();
-            });
-            resizeObserver.observe(canvasContainer);
-            window.addEventListener('resize', resizeCanvas);
+        if (state.showXY) {
+            if (state.pointX) drawPointMarker(state.pointX, 'X', state.isDark ? '#22d3ee' : '#0891b2');
+            if (state.pointY) drawPointMarker(state.pointY, 'Y', state.isDark ? '#34d399' : '#059669');
+        }
+        if (state.showZ && geom.pointZ) drawPointMarker(geom.pointZ, 'Z', state.isDark ? '#fbbf24' : '#d97706');
+        if (state.showP && state.pointP) {
+            drawPointMarker(state.pointP, 'P', '#f43f5e');
+        }
+    }
 
-            updateUI();
-            applyBackgroundColor();
+    function getCanvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = state.physWidth / rect.width;
+        const sy = state.physHeight / rect.height;
+        return {
+            x: Math.round(Math.max(0, Math.min(state.physWidth - 1, (clientX - rect.left) * sx))),
+            y: Math.round(Math.max(0, Math.min(state.physHeight - 1, (clientY - rect.top) * sy)))
+        };
+    }
+
+    function placeActivePoint(pos) {
+        pushHistory();
+        if (state.activeTarget === 'LINE_X') state.lineX = pos.y;
+        else if (state.activeTarget === 'LINE_Y') state.lineY = pos.x;
+        else if (state.activeTarget === 'P') state.pointP = { x: pos.x, y: pos.y };
+        else if (!state.initialSetupDone) {
+            if (state.activeTarget === 'X') {
+                state.pointX = { x: pos.x, y: pos.y };
+                if (!state.pointY) state.activeTarget = 'Y';
+                else state.initialSetupDone = true;
+            } else {
+                state.pointY = { x: pos.x, y: pos.y };
+                state.initialSetupDone = true;
+            }
+        } else {
+            if (state.activeTarget === 'X') state.pointX = { x: pos.x, y: pos.y };
+            else state.pointY = { x: pos.x, y: pos.y };
+        }
+        updateUI();
+        render();
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+        const pos = getCanvasCoords(e.clientX, e.clientY);
+        state.hoverPos = pos;
+        cursorBadge.classList.remove('hidden');
+        cursorCoords.textContent = `${pos.x}, ${pos.y}`;
+        render();
+    });
+    canvas.addEventListener('pointerleave', () => {
+        state.hoverPos = null;
+        cursorBadge.classList.add('hidden');
+        render();
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const pos = getCanvasCoords(e.clientX, e.clientY);
+        state.hoverPos = pos;
+        placeActivePoint(pos);
+    });
+    canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        undoLastAction();
+    });
+
+    btnSelectX.addEventListener('click', () => { state.activeTarget = 'X'; updateUI(); render(); });
+    btnSelectY.addEventListener('click', () => { state.activeTarget = 'Y'; updateUI(); render(); });
+    btnSelectP.addEventListener('click', () => { state.activeTarget = 'P'; updateUI(); render(); });
+    btnSelectLineX.addEventListener('click', () => {
+        state.activeTarget = 'LINE_X';
+        if (state.lineX === null) { pushHistory(); state.lineX = Math.floor(state.physHeight / 2); showToast('Added horizontal X-Line'); }
+        updateUI(); render();
+    });
+    btnSelectLineY.addEventListener('click', () => {
+        state.activeTarget = 'LINE_Y';
+        if (state.lineY === null) { pushHistory(); state.lineY = Math.floor(state.physWidth / 2); showToast('Added vertical Y-Line'); }
+        updateUI(); render();
+    });
+
+    zoomInput.addEventListener('input', () => { state.zoom = parseFloat(zoomInput.value); updateUI(); render(); });
+    function adjustZoom(delta) {
+        const cur = Number.isFinite(state.zoom) ? state.zoom : 8;
+        state.zoom = Math.round((cur + delta) * 10000) / 10000;
+        zoomInput.value = state.zoom;
+        updateUI(); render();
+    }
+    btnZoomDec.addEventListener('click', () => adjustZoom(-0.1));
+    btnZoomInc.addEventListener('click', () => adjustZoom(0.1));
+
+    function toOddPixelSize(val) {
+        const n = parseInt(val, 10);
+        if (!Number.isFinite(n) || n < 1) return 1;
+        return n % 2 === 0 ? n + 1 : n;
+    }
+    function setPixelSize(val) {
+        const next = toOddPixelSize(val);
+        state.pixelSize = next;
+        pixelSizeInput.value = String(next);
+        render();
+    }
+    pixelSizeInput.addEventListener('input', () => {
+        const raw = pixelSizeInput.value.trim();
+        if (raw === '') return;
+        const n = parseInt(raw, 10);
+        if (Number.isFinite(n) && n >= 1 && n % 2 === 1) {
+            state.pixelSize = n;
+            render();
+        }
+    });
+    pixelSizeInput.addEventListener('change', () => setPixelSize(pixelSizeInput.value));
+    btnPxDec.addEventListener('click', () => setPixelSize(Math.max(1, (state.pixelSize || 1) - 2)));
+    btnPxInc.addEventListener('click', () => setPixelSize((state.pixelSize || 1) + 2));
+    chkCircleShape.addEventListener('change', () => { state.isCircle = chkCircleShape.checked; render(); });
+
+    bgGraySlider.addEventListener('input', () => { state.bgGray = parseInt(bgGraySlider.value, 10) || 0; applyBackgroundColor(); });
+    gridGraySlider.addEventListener('input', () => { state.gridGray = parseInt(gridGraySlider.value, 10) || 0; gridGrayValue.textContent = String(state.gridGray); render(); });
+
+    btnToggleGrid.addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        btnToggleGrid.querySelector('span').textContent = state.showGrid ? 'Grid: On' : 'Grid: Off';
+        gridConfigBar.classList.toggle('hidden', !state.showGrid);
+        render();
+    });
+    gridStepXInput.addEventListener('input', () => {
+        const v = parseInt(gridStepXInput.value, 10);
+        if (Number.isFinite(v) && v >= 2) { state.gridStepX = v; render(); }
+    });
+    gridStepYInput.addEventListener('input', () => {
+        const v = parseInt(gridStepYInput.value, 10);
+        if (Number.isFinite(v) && v >= 2) { state.gridStepY = v; render(); }
+    });
+    btnToggleAxes.addEventListener('click', () => {
+        state.showAxes = !state.showAxes;
+        btnToggleAxes.textContent = state.showAxes ? 'X/Y Axes: On' : 'X/Y Axes: Off';
+        render();
+    });
+    btnGridOrigin.addEventListener('click', () => {
+        state.gridOrigin = state.gridOrigin === 'center' ? 'topleft' : 'center';
+        btnGridOrigin.textContent = state.gridOrigin === 'center' ? 'Origin: Center' : 'Origin: Top-Left (0,0)';
+        render();
+    });
+
+    btnToggleGuides.addEventListener('click', () => {
+        state.showGuides = !state.showGuides;
+        btnToggleGuides.querySelector('span').textContent = state.showGuides ? 'Guides: On' : 'Guides: Off';
+        render();
+    });
+    btnToggleXY.addEventListener('click', () => {
+        state.showXY = !state.showXY;
+        btnToggleXY.querySelector('span').textContent = state.showXY ? 'XY: On' : 'XY: Off';
+        render();
+    });
+    btnToggleZ.addEventListener('click', () => {
+        state.showZ = !state.showZ;
+        btnToggleZ.querySelector('span').textContent = state.showZ ? 'Z: On' : 'Z: Off';
+        render();
+    });
+    btnToggleP.addEventListener('click', () => {
+        state.showP = !state.showP;
+        btnToggleP.querySelector('span').textContent = state.showP ? 'P: On' : 'P: Off';
+        render();
+    });
+    btnToggleLines.addEventListener('click', () => {
+        state.showLines = !state.showLines;
+        btnToggleLines.querySelector('span').textContent = state.showLines ? 'Lines: On' : 'Lines: Off';
+        render();
+    });
+
+    btnThemeToggle.addEventListener('click', () => {
+        state.isDark = !state.isDark;
+        htmlEl.classList.toggle('dark', state.isDark);
+        if (controlsWindow && !controlsWindow.closed) {
+            controlsWindow.document.documentElement.classList.toggle('dark', state.isDark);
+        }
+        iconSun.classList.toggle('hidden', !state.isDark);
+        iconMoon.classList.toggle('hidden', state.isDark);
+        render();
+        applyBackgroundColor();
+        showToast(state.isDark ? 'Dark mode enabled' : 'Light mode enabled');
+    });
+
+    btnUndo.addEventListener('click', undoLastAction);
+    btnReset.addEventListener('click', resetAll);
+
+    function updateFullscreenLabel() {
+        labelFullscreen.textContent = document.fullscreenElement ? 'Exit FS' : 'Fullscreen';
+    }
+    async function toggleCanvasFullscreen() {
+        try {
+            if (!document.fullscreenElement) { await document.documentElement.requestFullscreen(); showToast('Fullscreen enabled'); }
+            else { await document.exitFullscreen(); }
+        } catch (err) {
+            showToast('Fullscreen blocked by browser');
+        }
+        updateFullscreenLabel();
+    }
+    btnHudFullscreen.addEventListener('click', toggleCanvasFullscreen);
+    btnFullscreen.addEventListener('click', async () => {
+        if (controlsWindow && !controlsWindow.closed) {
+            if (!document.fullscreenElement) { window.focus(); showToast('Click the canvas window or press F11 for fullscreen'); }
+            else { try { await document.exitFullscreen(); } catch (err) { showToast('Press Esc or F11 to exit fullscreen'); } }
+            updateFullscreenLabel();
+            return;
+        }
+        await toggleCanvasFullscreen();
+    });
+    canvas.addEventListener('dblclick', toggleCanvasFullscreen);
+    document.addEventListener('fullscreenchange', () => { updateFullscreenLabel(); resizeCanvas(); });
+
+    function dockControlsBack() {
+        const shell = document.querySelector('.app-shell');
+        if (footerEl && shell && !shell.contains(footerEl)) shell.appendChild(footerEl);
+        if (nudgePadEl && !canvasContainer.contains(nudgePadEl)) { nudgePadEl.classList.add('overlay-bl'); canvasContainer.appendChild(nudgePadEl); }
+        if (gridConfigBar && !canvasContainer.contains(gridConfigBar)) { gridConfigBar.classList.add('overlay-br'); canvasContainer.appendChild(gridConfigBar); }
+        if (statsRowEl && footerEl.firstElementChild && !footerEl.firstElementChild.contains(statsRowEl)) {
+            footerEl.firstElementChild.appendChild(statsRowEl);
+        }
+        footerEl.classList.remove('popout-vertical');
+        if (statsRowEl) statsRowEl.classList.remove('popout-stats');
+        labelPopOut.textContent = 'Pop Out';
+        controlsWindow = null;
+        resizeCanvas();
+        showToast('Controls docked back');
+    }
+
+    btnPopOut.addEventListener('click', () => {
+        if (controlsWindow && !controlsWindow.closed) { controlsWindow.close(); dockControlsBack(); return; }
+        const win = window.open('', 'ZoomCenterFinderControls', 'width=320,height=780,resizable=yes,scrollbars=yes');
+        if (!win) { showToast('Pop-up blocked. Please allow pop-ups.'); return; }
+        controlsWindow = win;
+        const doc = win.document;
+        const cssText = document.getElementById('offlineStyles').textContent;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html lang="en" class="${state.isDark ? 'dark' : ''}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Plotter Controls</title><style>${cssText}</style></head><body class="popout-body"><div id="popoutNudge" style="display:flex;justify-content:center;width:100%;"></div><div id="popoutFooter" style="width:100%;"></div><div id="popoutGrid" style="width:100%;"></div><div id="popoutStats" style="width:100%;"></div></body></html>`);
+        doc.close();
+
+        const mount = () => {
+            const nh = doc.getElementById('popoutNudge');
+            const fh = doc.getElementById('popoutFooter');
+            const gh = doc.getElementById('popoutGrid');
+            const sh = doc.getElementById('popoutStats');
+            if (!nh || !fh || !gh || !sh) return;
+            nudgePadEl.classList.remove('overlay-bl');
+            gridConfigBar.classList.remove('overlay-br');
+            footerEl.classList.add('popout-vertical');
+            if (statsRowEl) statsRowEl.classList.add('popout-stats');
+            nh.appendChild(doc.adoptNode(nudgePadEl));
+            fh.appendChild(doc.adoptNode(footerEl));
+            gh.appendChild(doc.adoptNode(gridConfigBar));
+            if (statsRowEl) sh.appendChild(doc.adoptNode(statsRowEl));
+            win.addEventListener('keydown', handleKeyDown);
+            labelPopOut.textContent = 'Dock Back';
             resizeCanvas();
-        })();
-    </script>
+        };
+        if (doc.getElementById('popoutStats')) mount();
+        else win.addEventListener('load', mount, { once: true });
+        win.addEventListener('beforeunload', dockControlsBack);
+        showToast('Controls popped out');
+    });
+
+    function nudgeActiveTarget(dx, dy) {
+        if (state.activeTarget === 'LINE_X' || state.activeTarget === 'LINE_Y') {
+            pushHistory();
+            if (dy !== 0) {
+                const by = state.lineX !== null ? state.lineX : Math.floor(state.physHeight / 2);
+                state.lineX = Math.max(0, Math.min(state.physHeight - 1, by + dy));
+            }
+            if (dx !== 0) {
+                const bx = state.lineY !== null ? state.lineY : Math.floor(state.physWidth / 2);
+                state.lineY = Math.max(0, Math.min(state.physWidth - 1, bx + dx));
+            }
+            updateUI(); render(); return;
+        }
+        const target = state.activeTarget === 'X' ? state.pointX : (state.activeTarget === 'Y' ? state.pointY : state.pointP);
+        if (!target) { showToast(`Place Point ${state.activeTarget} first`); return; }
+        pushHistory();
+        target.x = Math.max(0, Math.min(state.physWidth - 1, target.x + dx));
+        target.y = Math.max(0, Math.min(state.physHeight - 1, target.y + dy));
+        updateUI(); render();
+    }
+
+    btnNudgeUp.addEventListener('click', () => nudgeActiveTarget(0, -1));
+    btnNudgeDown.addEventListener('click', () => nudgeActiveTarget(0, 1));
+    btnNudgeLeft.addEventListener('click', () => nudgeActiveTarget(-1, 0));
+    btnNudgeRight.addEventListener('click', () => nudgeActiveTarget(1, 0));
+
+    function flashBtn(btn) {
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 100);
+    }
+    function handleKeyDown(e) {
+        const doc = e.target && e.target.ownerDocument ? e.target.ownerDocument : document;
+        const tag = doc.activeElement ? doc.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'SELECT') return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLastAction(); }
+        else if (e.key.toLowerCase() === 'x') { state.activeTarget = 'X'; updateUI(); render(); }
+        else if (e.key.toLowerCase() === 'y') { state.activeTarget = 'Y'; updateUI(); render(); }
+        else if (e.key.toLowerCase() === 'p') { state.activeTarget = 'P'; updateUI(); render(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); flashBtn(btnNudgeUp); nudgeActiveTarget(0, -1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); flashBtn(btnNudgeDown); nudgeActiveTarget(0, 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); flashBtn(btnNudgeLeft); nudgeActiveTarget(-1, 0); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); flashBtn(btnNudgeRight); nudgeActiveTarget(1, 0); }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+
+    new ResizeObserver(resizeCanvas).observe(canvasContainer);
+    window.addEventListener('resize', resizeCanvas);
+
+    updateUI();
+    applyBackgroundColor();
+    resizeCanvas();
+})();
+</script>
 </body>
 </html>
